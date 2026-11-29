@@ -2,7 +2,7 @@
   "schema_version": 1,
   "product": "Speedy DevKit",
   "version": "2.0.0",
-  "generated_at": "2026-11-28T08:58:05Z",
+  "generated_at": "2026-11-28T17:09:32Z",
   "file_count": 124,
   "files": {
     ".agents/rules/.gitkeep": {
@@ -476,8 +476,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/installer_core.py": {
-      "sha256": "7054bbc96a3b7f7429cbe0c19c67e03c9be8a63a7cfe84ee3136a2021750bcea",
-      "size": 37407,
+      "sha256": "a8fb38c1f0d3eb96a72bc6be1f364b8abdafec22b1bc4b1ce4a471bc5f5f5403",
+      "size": 37822,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/lifecycle.py": {
@@ -506,8 +506,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/speedy_cli.py": {
-      "sha256": "80a5dfdabb48ddaf9a007929a806b693eb6c31af122da61139451070bdbcea7b",
-      "size": 35962,
+      "sha256": "5e2d85029aaed291b96af04f79d8e5657006b8411fa2faa4173f8075da6fbc7c",
+      "size": 36331,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/storage.py": {

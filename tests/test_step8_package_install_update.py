@@ -342,6 +342,41 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
             )
             self.assertEqual(sh_proc.returncode, 2)
 
+    def test_auto_heal_git_exclude_when_git_init_after_install(self) -> None:
+        """Nếu cài Speedy trước khi `git init`, `session new` tự vá `.git/info/exclude` để chặn commit `.agents/` và `AGENTS.md`."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_dir = Path(tmp) / "pkg"
+            app = Path(tmp) / "greenfield_app"
+            app.mkdir(parents=True)
+            export_clean_package(SRC_ROOT, pkg_dir)
+
+            # 1. Cài Speedy khi CHƯA có .git/
+            res = apply_install_or_update(pkg_dir, app, dry_run=False)
+            self.assertTrue(res["applied"])
+            self.assertEqual(res["gitignore"]["git_exclude"]["action"], "skipped_no_git_dir")
+
+            # 2. Người dùng chạy `git init` sau khi cài
+            subprocess.run(["git", "init", "-q"], cwd=str(app), check=True)
+
+            # 3. Chạy `session new` -> tự vá `.git/info/exclude`!
+            cli = app / ".speedy" / "scripts" / "speedy_cli.py"
+            sn = subprocess.run(
+                [sys.executable, "-B", str(cli), "--workspace", str(app), "session", "new", "--slug", "init-check", "--goal", "Test heal"],
+                capture_output=True,
+                text=True,
+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                timeout=20,
+            )
+            self.assertEqual(sn.returncode, 0, sn.stderr)
+            exclude_txt = (app / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+            self.assertIn("/.agents/", exclude_txt)
+            self.assertIn("/AGENTS.md", exclude_txt)
+
+            # 4. `git status --porcelain` không hiện `.agents/` hay `AGENTS.md`!
+            st = subprocess.run(["git", "status", "--porcelain"], cwd=str(app), capture_output=True, text=True, check=True).stdout
+            self.assertNotIn(".agents", st)
+            self.assertNotIn("AGENTS.md", st)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -112,6 +112,20 @@ def _upsert_ignore_block(file_path: Path, entries: Tuple[str, ...]) -> str:
     return action
 
 
+def ensure_git_local_exclude(target_root: Path) -> Dict[str, Any]:
+    """
+    Tự động vá `.git/info/exclude` với `/.agents/` và `/AGENTS.md` khi dự án đã có `.git/`
+    (phòng trường hợp người dùng cài Speedy trước khi chạy `git init` hoặc clone mới).
+    """
+    root = target_root.resolve()
+    git_dir = root / ".git"
+    if not git_dir.is_dir():
+        return {"action": "skipped_no_git_dir", "path": ".git/info/exclude", "entries": list(SPEEDY_GIT_EXCLUDE_ENTRIES)}
+    exclude_path = git_dir / "info" / "exclude"
+    action = _upsert_ignore_block(exclude_path, SPEEDY_GIT_EXCLUDE_ENTRIES)
+    return {"action": action, "path": ".git/info/exclude", "entries": list(SPEEDY_GIT_EXCLUDE_ENTRIES)}
+
+
 def ensure_speedy_gitignore(target_root: Path) -> Dict[str, Any]:
     """
     Cập nhật ignore 2 lớp an toàn cho cả Git lẫn Antigravity IDE:
@@ -122,22 +136,13 @@ def ensure_speedy_gitignore(target_root: Path) -> Dict[str, Any]:
     root = target_root.resolve()
     gi_path = root / ".gitignore"
     gi_action = _upsert_ignore_block(gi_path, SPEEDY_GITIGNORE_ENTRIES)
-
-    git_dir = root / ".git"
-    exclude_action = "skipped_no_git_dir"
-    if git_dir.is_dir():
-        exclude_path = git_dir / "info" / "exclude"
-        exclude_action = _upsert_ignore_block(exclude_path, SPEEDY_GIT_EXCLUDE_ENTRIES)
+    git_exclude = ensure_git_local_exclude(root)
 
     return {
         "action": gi_action,
         "path": ".gitignore",
         "entries": list(SPEEDY_GITIGNORE_ENTRIES),
-        "git_exclude": {
-            "action": exclude_action,
-            "path": ".git/info/exclude",
-            "entries": list(SPEEDY_GIT_EXCLUDE_ENTRIES),
-        },
+        "git_exclude": git_exclude,
     }
 
 

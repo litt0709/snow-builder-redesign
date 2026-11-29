@@ -50,6 +50,14 @@ def _handle_session(layout, args: argparse.Namespace) -> int:
 
     action = args.session_action
     if action == "new":
+        # Tự động vá `.git/info/exclude` cho dự án ứng dụng (phòng trường hợp cài Speedy trước khi chạy `git init`)
+        if layout.kind == "product":
+            try:
+                from installer_core import ensure_git_local_exclude
+
+                ensure_git_local_exclude(layout.root)
+            except Exception:
+                pass
         res = create_session(
             layout,
             slug=args.slug,
