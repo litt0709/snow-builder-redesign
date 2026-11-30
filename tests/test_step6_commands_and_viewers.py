@@ -32,6 +32,7 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
         expected_commands = {
             "flow.md",
             "specs.md",
+            "specs-view.md",
             "analyst.md",
             "docs.md",
             "refresh-rule.md",
@@ -118,6 +119,173 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
             self.assertFalse(applied["dry_run"])
             self.assertFalse(old_aborted.exists())
             self.assertTrue((ws / "ai-workspace" / "sessions" / live_sid / "state.json").exists())
+
+    def test_specs_view_no_ui_multi_viewport_and_incremental_hash_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "app"
+            shutil.copytree(SRC_ROOT, ws)
+            specs_dir = ws / "ai-workspace" / "specs"
+            specs_dir.mkdir(parents=True, exist_ok=True)
+            (specs_dir / "01-v1-lung-coffee.md").write_text(
+                "# Ứng Dụng Đặt Cà Phê Lửng\n- **Version**: `v1.0`\n\n## 1. Tổng quan\nMàn hình đặt món, bottom sheet chọn cách nhận và thanh toán QR.\n",
+                encoding="utf-8",
+            )
+            (specs_dir / "INDEX.md").write_text(
+                "# Specs Index\n- **Active Spec**: `01-v1-lung-coffee.md`\n",
+                encoding="utf-8",
+            )
+
+            # 1. AC-001: Khi spec chỉ đổi hiệu năng/logic -> trả đúng câu "Không có cập nhật giao diện specs lần này"
+            noui = json.loads(_cli(ws, "specs-view", "no-ui", "--reason", "Chỉ tối ưu chỉ mục Firestore").stdout)
+            self.assertEqual(noui["status"], "no_ui_changes")
+            self.assertEqual(noui["message"], "Không có cập nhật giao diện specs lần này")
+
+            # 2. AC-002 & AC-003: Render lần đầu cho 3 giao diện (app, tablet, pc) + sheet transition + QR + chống XSS
+            sb_init = {
+                "slug": "01-v1-lung-coffee",
+                "title": "Lửng <script>alert(1)</script>",
+                "subtitle": "Bản mẫu app đặt món",
+                "accent_color": "#c2410c",
+                "flows": [
+                    {
+                        "id": "dat-mon",
+                        "title": "Đặt món & Thanh toán",
+                        "subtitle": "Chọn món, mở sheet tùy chọn và quét QR",
+                        "screens": [
+                            {
+                                "id": "menu-home",
+                                "order": 1,
+                                "title": "Thực đơn chính",
+                                "screen_type": "page",
+                                "nav": {"title": "Lửng Võ Văn Tần", "subtitle": "Giao trong 15 phút"},
+                                "search": "Tìm cà phê, bánh...",
+                                "banner": {"badge": "ƯU ĐÃI", "title": "Ly thứ hai giảm 50%", "tone": "dark"},
+                                "chips": ["Cà phê", "Trà sữa", "Bánh"],
+                                "items": [
+                                    {"icon": "☕", "title": "Cà phê sữa đá", "subtitle": "Đậm vị truyền thống", "meta": "35.000đ", "active": True},
+                                    {"icon": "🥛", "title": "Bạc xỉu", "subtitle": "Béo thơm", "meta": "39.000đ"},
+                                ],
+                                "cta": {"label": "Xem giỏ hàng", "price": "74.000đ"},
+                                "tabs": ["Đặt món", "Ưu đãi", "Đơn hàng", "Tài khoản"],
+                            },
+                            {
+                                "id": "chon-cach-nhan",
+                                "order": 2,
+                                "title": "Cách nhận (sheet)",
+                                "screen_type": "sheet",
+                                "caption": "Bấm địa chỉ -> trượt Bottom Sheet",
+                                "nav": {"title": "Lửng Võ Văn Tần"},
+                                "items": [{"icon": "☕", "title": "Cà phê sữa đá", "meta": "35.000đ"}],
+                                "sheet": {
+                                    "title": "Nhận món thế nào?",
+                                    "options": [
+                                        {"label": "Tự đến lấy", "hint": "10 phút", "selected": True},
+                                        {"label": "Giao tận nơi", "hint": "20 phút"},
+                                    ],
+                                    "cta": "Xác nhận",
+                                },
+                            },
+                            {
+                                "id": "thanh-toan-qr",
+                                "order": 3,
+                                "title": "Chuyển khoản QR",
+                                "screen_type": "qr",
+                                "nav": {"title": "Chuyển khoản", "back": True},
+                                "qr_box": {"amount": "74.000đ", "code_label": "VIETQR · LUNG COFFEE", "account": "MB Bank · 240419879999"},
+                                "cta": {"label": "Tôi đã chuyển khoản"},
+                            },
+                        ],
+                    }
+                ],
+            }
+            sb_tmp = ws / "ai-workspace" / "tmp" / "sb.json"
+            sb_tmp.write_text(json.dumps(sb_init, ensure_ascii=False), encoding="utf-8")
+
+            r1 = json.loads(_cli(ws, "specs-view", "render", "--storyboard-json", "@ai-workspace/tmp/sb.json", "--no-open").stdout)
+            self.assertEqual(r1["status"], "created")
+            self.assertEqual(set(r1["generated_screens"]), {"menu-home", "chon-cach-nhan", "thanh-toan-qr"})
+            self.assertEqual(r1["reused_screens"], [])
+
+            out_dir = ws / "ai-workspace" / "reports" / "specs-view" / "01-v1-lung-coffee"
+            for vp in ("app", "tablet", "pc"):
+                self.assertTrue((out_dir / "assets" / f"menu-home-{vp}.svg").is_file())
+                self.assertTrue((out_dir / "assets" / f"chon-cach-nhan-{vp}.svg").is_file())
+                self.assertTrue((out_dir / "assets" / f"thanh-toan-qr-{vp}.svg").is_file())
+
+            html_txt = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("App (iOS)", html_txt)
+            self.assertIn("Tablet (iPad)", html_txt)
+            self.assertIn("PC (Desktop)", html_txt)
+            self.assertIn("Chạy luồng", html_txt)
+            self.assertNotIn("<script>alert(1)</script>", html_txt)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_txt)
+
+            # 3. AC-004: Chạy apply-patch (sửa 1 màn, thêm 1 màn mới, giữ nguyên `chon-cach-nhan` nhưng ĐỔI THỨ TỰ lên #1, xóa `thanh-toan-qr`)
+            unchanged_svg = out_dir / "assets" / "chon-cach-nhan-app.svg"
+            mtime_before = unchanged_svg.stat().st_mtime_ns
+
+            patch = {
+                "spec_version": "v1.1",
+                "remove_screen_ids": ["thanh-toan-qr"],
+                "upsert_screens": [
+                    {
+                        "id": "menu-home",
+                        "flow_id": "dat-mon",
+                        "title": "Thực đơn chính (Mới)",
+                        "screen_type": "page",
+                        "nav": {"title": "Lửng Quận 3"},
+                        "items": [{"icon": "🍵", "title": "Matcha Latte", "meta": "45.000đ"}],
+                    },
+                    {
+                        "id": "da-dat-don",
+                        "flow_id": "dat-mon",
+                        "title": "Đã đặt đơn thành công",
+                        "screen_type": "success",
+                        "nav": {"title": "Hoàn tất"},
+                        "status_hero": {"title": "Đã đặt đơn LU-2482", "subtitle": "Quán đang pha chế món của bạn", "code": "2482", "tone": "success"},
+                    },
+                ],
+                "screen_orders": {
+                    "dat-mon": ["chon-cach-nhan", "menu-home", "da-dat-don"]
+                },
+            }
+            patch_tmp = ws / "ai-workspace" / "tmp" / "patch.json"
+            patch_tmp.write_text(json.dumps(patch, ensure_ascii=False), encoding="utf-8")
+
+            r2 = json.loads(
+                _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json", "--no-open").stdout
+            )
+            self.assertEqual(r2["status"], "updated")
+            # Màn `chon-cach-nhan` đổi thứ tự từ #2 -> #1 nhưng KHÔNG đổi nội dung -> BẮT BUỘC tái sử dụng cache, không ghi lại file SVG!
+            self.assertEqual(r2["reused_screens"], ["chon-cach-nhan"])
+            self.assertEqual(set(r2["generated_screens"]), {"menu-home", "da-dat-don"})
+            self.assertEqual(r2["removed_screens"], ["thanh-toan-qr"])
+            self.assertEqual(unchanged_svg.stat().st_mtime_ns, mtime_before)
+            self.assertFalse((out_dir / "assets" / "thanh-toan-qr-app.svg").exists())
+
+            manifest_after = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest_after["screens"]["chon-cach-nhan"]["order"], 1)
+            self.assertEqual(manifest_after["screens"]["menu-home"]["order"], 2)
+            self.assertEqual(manifest_after["screens"]["da-dat-don"]["order"], 3)
+
+            # 4. Kiểm tra specs-view status + chặn path traversal trong custom_images
+            st_out = json.loads(_cli(ws, "specs-view", "status").stdout)
+            self.assertTrue(st_out["has_existing_storyboard"])
+            self.assertEqual(len(st_out["flows"][0]["screens"]), 3)
+
+            evil_patch = {
+                "upsert_screens": [
+                    {
+                        "id": "evil-screen",
+                        "flow_id": "dat-mon",
+                        "title": "Evil",
+                        "custom_images": {"app": "../../../etc/passwd"},
+                    }
+                ]
+            }
+            patch_tmp.write_text(json.dumps(evil_patch), encoding="utf-8")
+            evil_res = _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json")
+            self.assertNotEqual(evil_res.returncode, 0)
 
 
 if __name__ == "__main__":

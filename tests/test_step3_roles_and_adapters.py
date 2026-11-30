@@ -42,6 +42,7 @@ class TestStep3RolesAndAntigravityAdapter(unittest.TestCase):
             "orchestrator",
             "analyst",
             "specs",
+            "specs-view",
             "audit",
             "architect",
             "implementer",
@@ -94,6 +95,7 @@ class TestStep3RolesAndAntigravityAdapter(unittest.TestCase):
         expected_speedy_skills = {
             "flow",
             "specs",
+            "specs-view",
             "analyst",
             "docs",
             "docs-view",
@@ -157,8 +159,8 @@ class TestStep3RolesAndAntigravityAdapter(unittest.TestCase):
             self.assertEqual(cat_proc.returncode, 0, cat_proc.stderr)
             catalog = json.loads(cat_proc.stdout)
             self.assertFalse(catalog["is_behavioral_verification"])
-            self.assertEqual(catalog["count"]["roles"], 10)
-            self.assertEqual(catalog["count"]["antigravity_skills"], 12)
+            self.assertEqual(catalog["count"]["roles"], 11)
+            self.assertEqual(catalog["count"]["antigravity_skills"], 13)
             self.assertEqual(catalog["count"]["antigravity_rules"], 3)
 
             # Kiểm tra định tuyến model cho role specs -> Gemini Neon

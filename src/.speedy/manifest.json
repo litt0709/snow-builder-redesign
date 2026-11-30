@@ -2,8 +2,8 @@
   "schema_version": 1,
   "product": "Speedy DevKit",
   "version": "2.0.0",
-  "generated_at": "2026-11-28T17:09:32Z",
-  "file_count": 124,
+  "generated_at": "2026-11-30T13:00:38Z",
+  "file_count": 128,
   "files": {
     ".agents/rules/.gitkeep": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -85,6 +85,11 @@
       "size": 1863,
       "ownership": "kit_owned"
     },
+    ".agents/skills/specs-view/SKILL.md": {
+      "sha256": "7aa86207b8183d8c1901f4bdd1cae9b0f97a9e76f652331a93ffa1136210b551",
+      "size": 2194,
+      "ownership": "kit_owned"
+    },
     ".agents/skills/update-speedy/SKILL.md": {
       "sha256": "0bd1530d324fb510ca4c6cfd94d38a91f1b493712cb1997cf5dcafe1d6c083f4",
       "size": 1849,
@@ -158,6 +163,11 @@
     ".speedy/commands/repomap.md": {
       "sha256": "7a6a347cb66fbbaac293dcf07d996ee1b06db436087dcd914e473b6f36294e36",
       "size": 1677,
+      "ownership": "kit_owned"
+    },
+    ".speedy/commands/specs-view.md": {
+      "sha256": "775b46493e6ad00a936c8de3c74bc582ebd3da58dd33fb5fbd048d42798d3aae",
+      "size": 4371,
       "ownership": "kit_owned"
     },
     ".speedy/commands/specs.md": {
@@ -350,6 +360,11 @@
       "size": 2833,
       "ownership": "kit_owned"
     },
+    ".speedy/roles/specs-view.md": {
+      "sha256": "98f7e7e71eb05302f154b7a84d21ef4c9d3c0aa171d9c84916546f892b2a9761",
+      "size": 5028,
+      "ownership": "kit_owned"
+    },
     ".speedy/roles/specs.md": {
       "sha256": "5933411c08193e1b74a8a9298381a9b4b952e73c260d6ebcc4be7ae58ac32f3e",
       "size": 5454,
@@ -486,8 +501,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/policy.py": {
-      "sha256": "0eabd4330f45ec0941c6dc105ffcb07bfeb2b04c4bcaa39d337a8e77c77a8a42",
-      "size": 17369,
+      "sha256": "ddd21c165bbd2718d3b3a194e6f958bf0f9ff632f1894a0550f9bdb6ec8a1e1c",
+      "size": 17383,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/repomap.py": {
@@ -505,9 +520,14 @@
       "size": 7240,
       "ownership": "kit_owned"
     },
+    ".speedy/scripts/specs_viewer.py": {
+      "sha256": "a2bd1bb4e7a709b5390066f74d10c55a313e4e0e648935d779d545f8bc448c97",
+      "size": 76472,
+      "ownership": "kit_owned"
+    },
     ".speedy/scripts/speedy_cli.py": {
-      "sha256": "5e2d85029aaed291b96af04f79d8e5657006b8411fa2faa4173f8075da6fbc7c",
-      "size": 36331,
+      "sha256": "0e80135ef34dd2dd043c2db18b6a713093489dc621d5a98218e164fa3ec98c81",
+      "size": 41148,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/storage.py": {
@@ -521,8 +541,8 @@
       "ownership": "kit_owned"
     },
     "AGENTS.md": {
-      "sha256": "eb1c6a50ea96c3b321f820389051fea1ae258de831416d6457073f14b7c679c9",
-      "size": 6418,
+      "sha256": "e9ac3915b9685f125c7b60be00c28b6337b95b517f9ce7aadcf70ee6ee20979f",
+      "size": 6618,
       "ownership": "user_customizable"
     },
     "ai-workspace/.env.example": {

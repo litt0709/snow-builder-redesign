@@ -192,7 +192,7 @@ Không có
 
 class TestStep2CliAndStateMachine(unittest.TestCase):
     def test_solid_dependency_direction(self) -> None:
-        forbidden_in_pure = {"subprocess", "adapters", "storage", "speedy_cli", "audit_viewer", "docs_viewer"}
+        forbidden_in_pure = {"subprocess", "adapters", "storage", "speedy_cli", "audit_viewer", "docs_viewer", "specs_viewer"}
         for pure_file in ("contracts.py", "policy.py"):
             tree = ast.parse((SCRIPTS_DIR / pure_file).read_text(encoding="utf-8"))
             imported = set()

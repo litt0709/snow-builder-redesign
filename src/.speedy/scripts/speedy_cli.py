@@ -468,6 +468,77 @@ def _handle_audit(layout, args: argparse.Namespace) -> int:
     raise SpeedyError(ErrorCode.INVALID_INPUT, "Subcommand của audit phải là: start | event | finalize | analyze | save-review.")
 
 
+def _read_json_arg(layout, raw_arg: str, flag_name: str) -> Dict[str, Any]:
+    if raw_arg.startswith("@"):
+        from contracts import resolve_within_scope
+
+        json_file = resolve_within_scope(layout.root, raw_arg[1:])
+        if not json_file.is_file():
+            raise SpeedyError(ErrorCode.NOT_FOUND, f"File JSON không tồn tại: {raw_arg[1:]}")
+        raw_text = json_file.read_text(encoding="utf-8")
+    else:
+        raw_text = raw_arg
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise SpeedyError(ErrorCode.INVALID_INPUT, f"{flag_name} không phải JSON hợp lệ: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SpeedyError(ErrorCode.INVALID_INPUT, f"{flag_name} phải là một JSON object.")
+    return data
+
+
+def _handle_specs_view(layout, args: argparse.Namespace) -> int:
+    from specs_viewer import (
+        apply_storyboard_patch,
+        get_specs_view_status,
+        record_no_ui_specs_view,
+        render_storyboard,
+    )
+
+    action = args.specs_view_action or "status"
+    if action == "status":
+        return _emit_ok(get_specs_view_status(layout, spec_path=getattr(args, "spec", None), slug=getattr(args, "slug", None)))
+    if action == "no-ui":
+        res = record_no_ui_specs_view(
+            layout,
+            spec_path=getattr(args, "spec", None),
+            slug=getattr(args, "slug", None),
+            reason=getattr(args, "reason", None),
+        )
+    elif action == "render":
+        payload = _read_json_arg(layout, args.storyboard_json, "--storyboard-json")
+        res = render_storyboard(layout, payload, spec_path=getattr(args, "spec", None), open_browser=bool(args.open))
+    elif action == "apply-patch":
+        payload = _read_json_arg(layout, args.patch_json, "--patch-json")
+        res = apply_storyboard_patch(
+            layout,
+            slug=args.slug,
+            patch_payload=payload,
+            spec_path=getattr(args, "spec", None),
+            open_browser=bool(args.open),
+        )
+    else:
+        raise SpeedyError(ErrorCode.INVALID_INPUT, "Subcommand của specs-view phải là: status | no-ui | render | apply-patch.")
+
+    return _emit_ok(
+        {
+            "status": res.status,
+            "message": res.message,
+            "slug": res.slug,
+            "html_path": res.html_path.relative_to(layout.root).as_posix() if res.html_path else None,
+            "root_html_path": res.root_html_path.relative_to(layout.root).as_posix() if res.root_html_path else None,
+            "uri": res.html_path.as_uri() if res.html_path else None,
+            "storyboard_path": res.storyboard_path.relative_to(layout.root).as_posix() if res.storyboard_path else None,
+            "manifest_path": res.manifest_path.relative_to(layout.root).as_posix(),
+            "generated_screens": res.generated_screens,
+            "reused_screens": res.reused_screens,
+            "removed_screens": res.removed_screens,
+            "flows_count": res.flows_count,
+            "screens_count": res.screens_count,
+        }
+    )
+
+
 def _handle_docs_view(layout, args: argparse.Namespace) -> int:
     from docs_viewer import render_docs_site
 
@@ -792,6 +863,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_av.add_argument("--open", action="store_true", help="Mở trình duyệt sau khi render")
     p_av.add_argument("--no-open", action="store_true", help="Không mở trình duyệt (mặc định an toàn cho CI)")
 
+    p_sv = sub.add_parser("specs-view", help="Trực quan hóa đặc tả thiết kế thành Storyboard (App iOS / Tablet / PC) kèm cache tăng dần")
+    sv_sub = p_sv.add_subparsers(dest="specs_view_action")
+    sv_st = sv_sub.add_parser("status", help="Kiểm tra Active Spec và danh sách màn hình hiện có trong cache")
+    sv_st.add_argument("--spec", help="Đường dẫn file spec (mặc định tự đọc Active Spec trong specs/INDEX.md)")
+    sv_st.add_argument("--slug", help="Slug thư mục đầu ra trong reports/specs-view/")
+    sv_noui = sv_sub.add_parser("no-ui", help="Ghi nhận bản cập nhật spec chỉ đổi logic/hiệu năng, không đổi UI")
+    sv_noui.add_argument("--spec")
+    sv_noui.add_argument("--slug")
+    sv_noui.add_argument("--reason", default="Chỉ cập nhật logic/hiệu năng, không thay đổi giao diện.")
+    sv_ren = sv_sub.add_parser("render", help="Render Storyboard (chỉ sinh lại ảnh các màn đổi hash)")
+    sv_ren.add_argument("--storyboard-json", required=True, help="JSON storyboard hoặc @path/to/storyboard.json")
+    sv_ren.add_argument("--spec")
+    sv_ren.add_argument("--open", action="store_true")
+    sv_ren.add_argument("--no-open", action="store_true")
+    sv_pat = sv_sub.add_parser("apply-patch", help="Áp dụng bản vá Delta JSON tiết kiệm token (chỉ sửa màn đổi & thứ tự)")
+    sv_pat.add_argument("--slug", required=True)
+    sv_pat.add_argument("--patch-json", required=True, help="JSON patch hoặc @path/to/patch.json")
+    sv_pat.add_argument("--spec")
+    sv_pat.add_argument("--open", action="store_true")
+    sv_pat.add_argument("--no-open", action="store_true")
+
     # 13. cleanup
     p_cl = sub.add_parser("cleanup", help="Dry-run và dọn dẹp các artifact hoàn tất đã cũ")
     p_cl.add_argument("--older-than", type=int, default=30)
@@ -849,6 +941,7 @@ def main(argv: list[str] | None = None) -> int:
         "audit": _handle_audit,
         "docs-view": _handle_docs_view,
         "audit-view": _handle_audit_view,
+        "specs-view": _handle_specs_view,
         "cleanup": _handle_cleanup,
         "benchmark": _handle_benchmark,
         "update": _handle_update,

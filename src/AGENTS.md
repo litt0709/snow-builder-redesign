@@ -35,6 +35,7 @@
 |---|---|---|
 | `/flow` | Điều phối pipeline `feature` / `fix` / `simple` / `verify` | [.speedy/commands/flow.md](.speedy/commands/flow.md) |
 | `/specs` | Tạo & cập nhật lặp lại tài liệu thiết kế tại `ai-workspace/specs/` | [.speedy/commands/specs.md](.speedy/commands/specs.md) |
+| `/specs-view` | Trực quan hóa specs thành Storyboard đa thiết bị (`App iOS` · `Tablet` · `PC`) kèm cache tăng dần | [.speedy/commands/specs-view.md](.speedy/commands/specs-view.md) |
 | `/analyst` | Phân tích yêu cầu & xuất Implementation Brief độc lập | [.speedy/commands/analyst.md](.speedy/commands/analyst.md) |
 | `/docs` | Lập Topic Map & biên soạn tài liệu kỹ thuật ứng dụng / cross-repo | [.speedy/commands/docs.md](.speedy/commands/docs.md) |
 | `/audit` | Chuyên gia Prompt & Context Engineering review hiệu năng/token và đồng bộ vào `audit-view` | [.speedy/commands/audit.md](.speedy/commands/audit.md) |
