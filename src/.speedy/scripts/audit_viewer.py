@@ -88,7 +88,14 @@ def _int_or_none(val: Any) -> Optional[int]:
 def _month_from_ts(val: Any) -> Optional[str]:
     if not val:
         return None
-    txt = str(val)
+    txt = str(val).strip()
+    try:
+        dt = datetime.fromisoformat(txt.replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone()
+        return dt.strftime("%Y-%m")
+    except ValueError:
+        pass
     if len(txt) >= 7 and MONTH_RE.match(txt[:7]):
         return txt[:7]
     return None

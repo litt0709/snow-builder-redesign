@@ -62,9 +62,12 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
             rt_session_file.parent.mkdir(parents=True, exist_ok=True)
             rt_session_file.write_text('{"sid": "2026-11-27-real-work-123abc"}', encoding="utf-8")
 
-            # 3. Chuẩn bị gói v2.1.0: nâng VERSION, thêm 1 file mới, và xóa 1 file kit-owned cũ (repomap.md) để test dọn obsolete
+            # 3. Chuẩn bị gói nâng cấp minor: nâng VERSION, thêm 1 file mới, và xóa 1 file kit-owned cũ (repomap.md) để test dọn obsolete
+            base_ver = (SRC_ROOT / ".speedy" / "VERSION").read_text(encoding="utf-8").strip()
+            maj, min_, pat = (int(x) for x in base_ver.split("."))
+            next_minor = f"{maj}.{min_ + 1}.0"
             export_clean_package(SRC_ROOT, pkg_v2)
-            (pkg_v2 / ".speedy" / "VERSION").write_text("2.1.0\n", encoding="utf-8")
+            (pkg_v2 / ".speedy" / "VERSION").write_text(f"{next_minor}\n", encoding="utf-8")
             (pkg_v2 / ".speedy" / "commands" / "new-helper.md").write_text("# New Helper\n", encoding="utf-8")
             (pkg_v2 / ".speedy" / "commands" / "repomap.md").unlink()
             write_manifest_in_place(pkg_v2)
@@ -77,30 +80,35 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
                 allow_with_conflicts_skipped=True,
             )
             self.assertTrue(upd["applied"])
-            self.assertEqual((user_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), "2.1.0")
+            self.assertEqual((user_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), next_minor)
             self.assertTrue((user_app / ".speedy" / "commands" / "new-helper.md").is_file())
             self.assertFalse((user_app / ".speedy" / "commands" / "repomap.md").exists())
             self.assertTrue(rt_session_file.is_file(), "Update phải bảo toàn tuyệt đối dữ liệu runtime ai-workspace!")
             self.assertTrue(custom_rule.is_file())
 
-            # 4. Rollback từ bản backup của đợt update -> khôi phục lại 2.0.0 và file repomap.md, gỡ bỏ new-helper.md, giữ nguyên runtime!
+            # 4. Rollback từ bản backup của đợt update -> khôi phục lại base_ver và file repomap.md, gỡ bỏ new-helper.md, giữ nguyên runtime!
             rb = rollback_from_backup(Path(upd["backup_dir"]), user_app)
             self.assertTrue(rb["rolled_back"])
-            self.assertEqual((user_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), "2.0.0")
+            self.assertEqual((user_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), base_ver)
             self.assertTrue((user_app / ".speedy" / "commands" / "repomap.md").is_file())
             self.assertFalse((user_app / ".speedy" / "commands" / "new-helper.md").exists())
             self.assertTrue(rt_session_file.is_file())
 
     def test_update_from_git_remote_annotated_tag(self) -> None:
-        """Kiểm chứng cập nhật qua Git repository cục bộ có annotated tag `speedy-v2.0.1`."""
+        """Kiểm chứng cập nhật qua Git repository cục bộ có annotated tag SemVer patch mới hơn."""
         with tempfile.TemporaryDirectory() as tmp:
             bare_repo = Path(tmp) / "remote.git"
             work_repo = Path(tmp) / "work_repo"
             target_app = Path(tmp) / "target_app"
 
+            base_ver = (SRC_ROOT / ".speedy" / "VERSION").read_text(encoding="utf-8").strip()
+            maj, min_, pat = (int(x) for x in base_ver.split("."))
+            next_patch = f"{maj}.{min_}.{pat + 1}"
+            tag_name = f"speedy-v{next_patch}"
+
             export_clean_package(SRC_ROOT, target_app)
             export_clean_package(SRC_ROOT, work_repo / "src")
-            (work_repo / "src" / ".speedy" / "VERSION").write_text("2.0.1\n", encoding="utf-8")
+            (work_repo / "src" / ".speedy" / "VERSION").write_text(f"{next_patch}\n", encoding="utf-8")
             write_manifest_in_place(work_repo / "src")
 
             env = {
@@ -113,15 +121,15 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
             subprocess.run(["git", "init", "--bare", str(bare_repo)], check=True, capture_output=True)
             subprocess.run(["git", "init", str(work_repo)], check=True, capture_output=True)
             subprocess.run(["git", "-C", str(work_repo), "add", "."], check=True, capture_output=True, env=env)
-            subprocess.run(["git", "-C", str(work_repo), "commit", "-m", "release 2.0.1"], check=True, capture_output=True, env=env)
+            subprocess.run(["git", "-C", str(work_repo), "commit", "-m", f"release {next_patch}"], check=True, capture_output=True, env=env)
             subprocess.run(
-                ["git", "-C", str(work_repo), "tag", "-a", "speedy-v2.0.1", "-m", "Annotated v2.0.1"],
+                ["git", "-C", str(work_repo), "tag", "-a", tag_name, "-m", f"Annotated v{next_patch}"],
                 check=True,
                 capture_output=True,
                 env=env,
             )
             subprocess.run(
-                ["git", "-C", str(work_repo), "push", str(bare_repo), "HEAD", "speedy-v2.0.1"],
+                ["git", "-C", str(work_repo), "push", str(bare_repo), "HEAD", tag_name],
                 check=True,
                 capture_output=True,
                 env=env,
@@ -129,7 +137,7 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
 
             res = update_from_source(target_app, source=str(bare_repo), dry_run=False)
             self.assertTrue(res["applied"])
-            self.assertEqual((target_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), "2.0.1")
+            self.assertEqual((target_app / ".speedy" / "VERSION").read_text(encoding="utf-8").strip(), next_patch)
 
             # Gọi update lần nữa khi đã ở bản mới nhất -> trả UP_TO_DATE
             up_to_date = update_from_source(target_app, source=str(bare_repo), dry_run=False)
@@ -301,13 +309,15 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
             self.assertTrue(missing_cmd.is_file())
             self.assertTrue(rt_note.is_file())
 
-            # 5. Gắn tag phát hành speedy-v2.0.0 ở commit mới hơn -> chuyển mượt từ branch sang tag!
+            # 5. Gắn tag phát hành ở commit mới hơn -> chuyển mượt từ branch sang tag!
+            base_ver = (SRC_ROOT / ".speedy" / "VERSION").read_text(encoding="utf-8").strip()
+            tag_name = f"speedy-v{base_ver}"
             (work_repo / "src" / ".speedy" / "commands" / "tag-release.md").write_text("# Tag Release\n", encoding="utf-8")
             write_manifest_in_place(work_repo / "src")
             subprocess.run(["git", "-C", str(work_repo), "add", "."], check=True, capture_output=True, env=env)
-            subprocess.run(["git", "-C", str(work_repo), "commit", "-m", "release v2.0.0"], check=True, capture_output=True, env=env)
-            subprocess.run(["git", "-C", str(work_repo), "tag", "-a", "speedy-v2.0.0", "-m", "v2.0.0"], check=True, capture_output=True, env=env)
-            subprocess.run(["git", "-C", str(work_repo), "push", str(bare_repo), "main", "speedy-v2.0.0"], check=True, capture_output=True, env=env)
+            subprocess.run(["git", "-C", str(work_repo), "commit", "-m", f"release v{base_ver}"], check=True, capture_output=True, env=env)
+            subprocess.run(["git", "-C", str(work_repo), "tag", "-a", tag_name, "-m", f"v{base_ver}"], check=True, capture_output=True, env=env)
+            subprocess.run(["git", "-C", str(work_repo), "push", str(bare_repo), "main", tag_name], check=True, capture_output=True, env=env)
 
             up2 = subprocess.run(
                 [sys.executable, "-B", str(cli), "--workspace", str(target_app), "update", "--apply", "--skip-conflicts"],

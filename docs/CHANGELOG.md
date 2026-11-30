@@ -2,19 +2,18 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
-## [Unreleased] — 2026-11-27
+## [2.1.0] — 2026-12-01
 
-### Cài Đặt 1 Lệnh, Balanced Smart HITL, Web Themes & Tối Ưu Hiệu Năng
-- **Remote 1-Command Installer (`scripts/install.sh`)**: Cài đặt Speedy bằng 1 lệnh `curl -fsSL https://raw.githubusercontent.com/litt0709/snow-builder-redesign/main/scripts/install.sh | bash` tại thư mục gốc bất kỳ dự án nào (ưu tiên tag `speedy-vX.Y.Z` cao nhất, tự fallback nhánh mặc định `main`, chặn argument injection với `--` và validate prefix `-`).
-- **Ignore 2 Lớp An Toàn Cho Git & Antigravity**:
-  - `.gitignore` chỉ thêm `/.speedy/` và `/ai-workspace/` để không chặn bộ quét slash commands của Antigravity.
-  - `.git/info/exclude` tự động nhận `/.agents/` và `/AGENTS.md` (khi dự án có `.git/`), vừa không push nhầm Speedy lên repo dự án vừa hiển thị đủ lệnh trên IDE; hỗ trợ rollback nguyên trạng và chuẩn hóa quyền file `0644`.
-- **Zero-Config `/update-speedy`**: Lưu nguồn cài đặt vào `.speedy/config/source.local.json` (nằm ngoài `manifest.json`), hỗ trợ branch fallback theo commit SHA, kiểm tra toàn vẹn file `kit_owned` và chuyển mượt từ branch sang tag release.
-- **Slash Commands Ngắn Gọn & Không Duplicate**: Bỏ tiền tố `speedy-` trên 10 lệnh Speedy (`/flow`, `/specs`, `/analyst`, `/docs`, `/docs-view`, `/audit-view`, `/refresh-rule`, `/refresh-style`, `/cleanup`, `/repomap`, giữ `/update-speedy`); dùng duy nhất `.agents/skills/<name>/SKILL.md` với YAML frontmatter single-line (bỏ legacy `.agents/workflows/` gây trùng lặp).
-- **Chế Độ Mặc Định `balanced` (Smart HITL) & `state complete`**: Chuyển `default_profile` sang `balanced` (tự động đi qua stage rủi ro thấp không có câu hỏi mở; tự khóa HITL khi có `Open questions`, `high_risk`, `REQUEST_CHANGES`, xung đột/release; vẫn hỗ trợ `--policy strict`). Bổ sung lệnh gộp `speedy_cli.py state complete` giảm từ 3–4 lệnh CLI xuống 1 lệnh/stage và cập nhật `src/ai-workspace/.env.example`.
-- **Khôi Phục Cốt Lõi AI-DD & 11 Anti-Patterns**: Bổ sung đầy đủ 5 Subsystems, 8 Invariants (gồm **Data Consistency & SSOT**, User Primacy, Simple Responses, Clearly Direction), 11 Anti-Patterns cho LLM và Mental Model 3 pha AI-DD vào `src/.speedy/rules/1..5` và `src/AGENTS.md`.
-- **Thư Viện 3 Web Themes (`src/.speedy/docs/themes/`)**: Bổ sung **`2.tabler/`** (Tabler Enterprise Admin) và **`3.midnight/`** (Midnight Pro · Aave-Inspired Dark-First) kèm đầy đủ Design Tokens, Layout Templates và ảnh `preview-light.png` / `preview-dark.png`.
-- **Tối Ưu Prompt/Context Zero-Drift & CLI Lazy Imports**: Đồng bộ toàn bộ rules/skills/flows sang `balanced` + `state complete`; chuyển 17 module trong `speedy_cli.py` sang lazy import (-54% cold-start latency: `121.8 ms` → `55.5 ms`) và thêm cờ `--compact` tiết kiệm ~25–30% token JSON output.
+### Thư Viện 5 Web Themes (Tối Ưu Tiếng Việt), `/specs-view` & Tự Vá `.git/info/exclude`
+- **Thêm Theme `5.muos/` (MustardOS · Dark-First Tech Docs & Handheld Portal)**: Tham khảo trực tiếp bảng màu & bố cục `muos.dev` (`#1f1f1f` Charcoal · `#27262b` Slate · `#c7af26` Mustard Gold, Feature Cards viền vàng `1.35px`), hỗ trợ đầy đủ Dark-First + Warm Paper Light Mode với font Tiếng Việt **`Be Vietnam Pro`** + **`JetBrains Mono`** và ảnh preview `1376×768`.
+- **Nâng Cấp `3.midnight/` → Midnight Ops (Control Plane & System Operations)**: Thiết kế lại theo best practices vận hành hệ thống của Linear / Vercel / Cloudflare / Grafana — thang Obsidian-Slate 4 tầng chống mỏi mắt, Four-State Telemetry Palette, Environment Guardrail (`PRODUCTION`), Command Bar `⌘K`, Correlated Incident Banner, Live Services Table & Event Stream.
+- **Đổi Tên & Thiết Kế Lại `2.tabler/` → `2.editorial/` (Warm Editorial Docs)**: Tách biệt hoàn toàn khỏi tông xanh-xám lạnh với nền giấy kem ấm (`#faf9f5` / `#f3f1ea`), Dark đá ấm (`#181715`), màu nhấn Deep Teal (`#0f766e`), tiêu đề **Editorial Serif Tiếng Việt (`Lora`)** + `Be Vietnam Pro`, bố cục 3 cột Diátaxis + Right TOC và Code Block sáng dịu mắt chuẩn Anthropic/Claude Docs.
+- **Lệnh `/specs-view` Storyboard Đa Thiết Bị**: Trực quan hóa tài liệu thiết kế thành Storyboard tương tác 3 viewport (`App iOS` · `Tablet` · `PC`) kèm incremental hash-diff caching.
+- **Tự Vá `.git/info/exclude` Khi `git init` Sau Cài Đặt**: Tự động đồng bộ exclude cho `.agents/` và `AGENTS.md` khi chạy `session new`.
+- **Tổng Hợp Cài Đặt 1 Lệnh, Balanced Smart HITL & CLI Lazy Imports**:
+  - Remote 1-command installer (`scripts/install.sh`), ignore 2 lớp (`.gitignore` + `.git/info/exclude`), zero-config `/update-speedy`.
+  - Chế độ mặc định `balanced` (Smart HITL) + `state complete`, lazy imports trong `speedy_cli.py` (-54% cold-start) và cờ `--compact`.
+  - Bộ 5 Web Themes hoàn chỉnh: `1.default` (*Sky Clean*), `2.editorial` (*Warm Editorial Docs*), `3.midnight` (*Midnight Ops*), `4.apple` (*Apple Minimalist*), `5.muos` (*MustardOS*).
 
 ## [2.0.0] — 2026-11-27
 
