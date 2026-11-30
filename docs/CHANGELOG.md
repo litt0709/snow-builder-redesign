@@ -2,6 +2,16 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [2.2.0] — 2026-12-01
+
+### Thư Viện 9 Web Themes Độc Lập (Tối Ưu Tiếng Việt) & Tái Thiết Kế `3.midnight`
+- **Thêm `6.liquid/` (Liquid Glass Studio · tham khảo Vitrea)**: Hệ thống kính lỏng 4 lớp chuẩn iOS 26 (`backdrop-filter: blur() saturate()`, viền phản quang `conic-gradient` 300°, độ sâu khúc xạ `--depth`, Floating Vertical Dock, Liquid Lens `--lens`, Pastel Tiles & fallback `.is-solid`).
+- **Thêm `7.monexa/` (Monexa Cornflower · tham khảo Monexa)**: Giao diện tài chính & quản trị doanh nghiệp Light-First (`#f3f5fa` + halo & dot grid, Floating Rail bo `26px` bán trong suốt, Cornflower `#4567f5` + Deep Teal `#0b8299`, cụm 3 thẻ xòe quạt Fanned Deck, Cashflow Forecast & Quick Transfer).
+- **Thêm `8.talmo/` (Talmo Studio Planner · tham khảo Talmo)**: Đơn sắc kiến trúc Bắc Âu (`#e5e5e2` Stone Ground, thẻ giấy `#f2f2f2` bo `24px`, Thẻ Mực Đen `#080808` tương phản cao, Day Planner Timeline & Project Fee Burn).
+- **Thêm `9.zephra/` (Zephra Atmospheric · tham khảo Zephra)**: Slate Glass khí quyển Daylight Mist / Night Sky (`--mist` 3 lớp, Sky Blue `#1a6fd4` + Solar Gold `#e9a12a`, Radar/Map Tokens, 4 Tinted Telemetry Tiles & thanh Range Min→Max).
+- **Nâng Cấp `3.midnight/` → Midnight Control Deck (tham khảo Nookdeck)**: Nền Zinc-Obsidian thuần khiết (`#09090b` / `#0f0f12`), chữ `Geist` nét thanh `400` + `tabular-nums`, Ambient Tinted Tile và lưới Tactile Control Pads 1 chạm.
+- **Đồng Bộ Đầy Đủ**: Cập nhật danh mục 9 themes tại `src/.speedy/docs/themes/README.md`, `src/.speedy/flows/flow.md`, `docs/product/README.md`, `docs/OVERVIEW.md`, `tests/test_step1_boundary.py` và `src/.speedy/manifest.json` (`148` files).
+
 ## [2.1.0] — 2026-12-01
 
 ### Thư Viện 5 Web Themes (Tối Ưu Tiếng Việt), `/specs-view` & Tự Vá `.git/info/exclude`

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "product": "Speedy DevKit",
-  "version": "2.1.0",
-  "generated_at": "2026-11-30T20:04:49Z",
-  "file_count": 132,
+  "version": "2.2.0",
+  "generated_at": "2026-11-30T20:39:22Z",
+  "file_count": 148,
   "files": {
     ".agents/rules/.gitkeep": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -96,7 +96,7 @@
       "ownership": "kit_owned"
     },
     ".speedy/VERSION": {
-      "sha256": "c89b87c262e9d5ffd20e73aac74a1772adcc9f5a21682cc33adcf5086e5fef5c",
+      "sha256": "c4a2383a03bdb6739d16a0e24058e4b9c7da4e63d203e0be2f448868cc03c530",
       "size": 6,
       "ownership": "kit_owned"
     },
@@ -241,23 +241,23 @@
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/1.DESIGN_SYSTEM_AND_TOKENS.md": {
-      "sha256": "643f6769593d9dbe66c9f061ff2f3debd0e20d903b548bd134b6531b771f991d",
-      "size": 11264,
+      "sha256": "e4517b9c8abf8de86565853445c777e89d2a391e7f8be6dbdc95c22496a79ad1",
+      "size": 9155,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/2.LAYOUT_AND_TEMPLATES.md": {
-      "sha256": "e6d9561268aca47fbc139261135f2e1d4d7dd3b34b5a8089e3025bcf3088a613",
-      "size": 8336,
+      "sha256": "d14f123e6d4f74d6413f57fdcfd2fde77bc07968b1625d73690c9dfea18bc04e",
+      "size": 5918,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/preview-dark.png": {
-      "sha256": "d3eb86ffee1ee31676b238e49d81f8af8c852408ff4439bf21ecf620458cf34c",
-      "size": 185888,
+      "sha256": "2caee16a8848b57919b51e1aae0e46c8160fbf54c3b448f5130382b4224283f7",
+      "size": 132316,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/preview-light.png": {
-      "sha256": "429898fb68e2aa2f2f86b175b13dff36572b47d91cb5544582c4aad79c0ac451",
-      "size": 183533,
+      "sha256": "3fe6a03e52b2b584664ccb70985b9374a1990bd9ff6f982132f9551a228eb073",
+      "size": 135540,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/4.apple/1.DESIGN_SYSTEM_AND_TOKENS.md": {
@@ -300,9 +300,89 @@
       "size": 135219,
       "ownership": "kit_owned"
     },
+    ".speedy/docs/themes/6.liquid/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "58abfb5f2932969916870e314e473e0729bde4297008b60f4b2e62222fc1c658",
+      "size": 11415,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/6.liquid/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "5f9e67da50a3c495ab386407c2b7612c92ddf5e6545f0d8c93191d06f74c2e19",
+      "size": 7101,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/6.liquid/preview-dark.png": {
+      "sha256": "95a57ef6d2784dddb162e99791a848a13d0e02192e092f77e54c932606de5141",
+      "size": 500533,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/6.liquid/preview-light.png": {
+      "sha256": "160588c47a804e322ca0147f9295ffc380be312089816b46bc36fc44943fc65a",
+      "size": 490594,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/7.monexa/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "bf8ba319422d124cf134d534549cde8b8ca561d264e17a8708e97a2d54431ab3",
+      "size": 9295,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/7.monexa/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "e2a799386a3fce34d346d86226c7284a6cc6e804ef18073ac389900ab7c30141",
+      "size": 5920,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/7.monexa/preview-dark.png": {
+      "sha256": "04701d37ba5683c7aee2bd080124e9b317ee628cd3aca85a70ba2aa563b9cf4e",
+      "size": 301658,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/7.monexa/preview-light.png": {
+      "sha256": "0b5908aa2fe92954192509a3885b4fc467f04c60de02de0d1d5730d07cc4b12c",
+      "size": 301925,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/8.talmo/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "d6fbe15f6e5fba6ed1d3064cf10ec3b7f4f3f06d2d185d401874a388c9163c1a",
+      "size": 9522,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/8.talmo/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "ae512c594eb4442d8ce609185461e427c7aef2c7680ba473788ef845ac5e4705",
+      "size": 6866,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/8.talmo/preview-dark.png": {
+      "sha256": "93f25b2a107767c3c8c6314dc8fbe0ef387c65970febf35191a220a45ebdf914",
+      "size": 121197,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/8.talmo/preview-light.png": {
+      "sha256": "c71030471d2e917903d5d65cd8be0e34821378b05ee6a34424ee3351fb12ecc7",
+      "size": 134982,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/9.zephra/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "4d47432737c4e3bbf57c748447bc93f3484a0e88b400de089e492729b6aef469",
+      "size": 9940,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/9.zephra/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "18e0d5771ddd394ed7b36f96319f1302164da0e9b7fe97442b548e44db94783e",
+      "size": 5274,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/9.zephra/preview-dark.png": {
+      "sha256": "04270fba703e77781763730a373faa7af8cae31c21954ac0134cde0cf65e70f0",
+      "size": 260458,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/9.zephra/preview-light.png": {
+      "sha256": "4e6c5e7b53a657786ef325ea0dc09b620fc195fbf9f0fa62fc4d6ea2827e7582",
+      "size": 239621,
+      "ownership": "kit_owned"
+    },
     ".speedy/docs/themes/README.md": {
-      "sha256": "93e3f42836eed299f3f5c38bb3754f50323b31869d92017224a104bfc1a9ce0d",
-      "size": 10547,
+      "sha256": "88c23db31e3bc5a47b8a5040cc27637f6cefd269e7060b34c853bceef4040e39",
+      "size": 12342,
       "ownership": "kit_owned"
     },
     ".speedy/flows/.gitkeep": {
@@ -321,8 +401,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/flows/flow.md": {
-      "sha256": "47b46eb71424c4171f6b8c90b94d1fcccc1c8d337edb393d374735f7c6c23058",
-      "size": 5145,
+      "sha256": "41aa93b85fa984affa50e8cd7a854496e1acf6ec8d9da0a844d55b91203b34a3",
+      "size": 5303,
       "ownership": "kit_owned"
     },
     ".speedy/flows/setup-flow.md": {
