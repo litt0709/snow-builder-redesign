@@ -2,8 +2,8 @@
   "schema_version": 1,
   "product": "Speedy DevKit",
   "version": "2.0.0",
-  "generated_at": "2026-11-30T13:00:38Z",
-  "file_count": 128,
+  "generated_at": "2026-11-30T13:49:13Z",
+  "file_count": 132,
   "files": {
     ".agents/rules/.gitkeep": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -201,8 +201,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/1.default/1.DESIGN_SYSTEM_AND_TOKENS.md": {
-      "sha256": "b12ff95930a7cf7548ed2270120b1247f76d890b90b196b147a0fd416ad91767",
-      "size": 6855,
+      "sha256": "02eecb900d7616d97f4db878cf6153dcfe1f60d8cda86ec74bb98b7649aec98f",
+      "size": 6858,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/1.default/2.LAYOUT_AND_TEMPLATES.md": {
@@ -220,44 +220,44 @@
       "size": 820993,
       "ownership": "kit_owned"
     },
-    ".speedy/docs/themes/2.tabler/1.DESIGN_SYSTEM_AND_TOKENS.md": {
-      "sha256": "f5a03f91e3776c94eca417c8e5d485c6e98696850249174b25af3de874f18efd",
-      "size": 7878,
+    ".speedy/docs/themes/2.editorial/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "ecd304bc9bbcdeae873a01f4921daadc806a7f2b667e000b495731387d4dc5af",
+      "size": 9781,
       "ownership": "kit_owned"
     },
-    ".speedy/docs/themes/2.tabler/2.LAYOUT_AND_TEMPLATES.md": {
-      "sha256": "f43334879026a06e112b1ec73678b88c8d5927734e1fad64be17923ea51a8a06",
-      "size": 7545,
+    ".speedy/docs/themes/2.editorial/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "982495100994bcf8a31bb4d5704913a7fe2cfedba6f501ab1fc29c68040c7c46",
+      "size": 7155,
       "ownership": "kit_owned"
     },
-    ".speedy/docs/themes/2.tabler/preview-dark.png": {
-      "sha256": "58bcfee9589454372e1bb16282bc85612ec688c6cbe710632b6acb7dfaf639c1",
-      "size": 1184682,
+    ".speedy/docs/themes/2.editorial/preview-dark.png": {
+      "sha256": "ce92871bdef079360cc788465806fd3c6a93d71fc569585fd98dd23879adf946",
+      "size": 180351,
       "ownership": "kit_owned"
     },
-    ".speedy/docs/themes/2.tabler/preview-light.png": {
-      "sha256": "22cd260c5821f01453ed6f99e7145cb31689ae5066c0587694c387fcbcb99692",
-      "size": 984621,
+    ".speedy/docs/themes/2.editorial/preview-light.png": {
+      "sha256": "5a89daeb9d47138e13c25116246b56e583afced60bdc625fc02a1bfea0b87c98",
+      "size": 180038,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/1.DESIGN_SYSTEM_AND_TOKENS.md": {
-      "sha256": "77c025b37ed8232b180de6207aad997b02e9b75d33f80a5289dcbb4b178955c2",
-      "size": 7848,
+      "sha256": "643f6769593d9dbe66c9f061ff2f3debd0e20d903b548bd134b6531b771f991d",
+      "size": 11264,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/2.LAYOUT_AND_TEMPLATES.md": {
-      "sha256": "3babef6a7840c19319f05c9c6faebca954b77bad64c94a423427b47fd9a62b73",
-      "size": 7179,
+      "sha256": "e6d9561268aca47fbc139261135f2e1d4d7dd3b34b5a8089e3025bcf3088a613",
+      "size": 8336,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/preview-dark.png": {
-      "sha256": "b039303fc3d106ea74b1910464736d244bc339ee7f52741361a44723e86d72f6",
-      "size": 1172923,
+      "sha256": "d3eb86ffee1ee31676b238e49d81f8af8c852408ff4439bf21ecf620458cf34c",
+      "size": 185888,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/3.midnight/preview-light.png": {
-      "sha256": "a4a5b4f53072bad9184dbb25ed612bf7b1c47f58346e01ae7f927e333911a365",
-      "size": 1034718,
+      "sha256": "429898fb68e2aa2f2f86b175b13dff36572b47d91cb5544582c4aad79c0ac451",
+      "size": 183533,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/4.apple/1.DESIGN_SYSTEM_AND_TOKENS.md": {
@@ -280,9 +280,29 @@
       "size": 769641,
       "ownership": "kit_owned"
     },
+    ".speedy/docs/themes/5.muos/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "574c9232a3b9ed6d7072f1c284462f4a2f27f2adc4d6bd53916eecbb117a14aa",
+      "size": 10223,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/5.muos/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "73afdefb46ffd5dbb2003e5efd8cf9b7b5600119bb5c10696e7a2a52e1412c8b",
+      "size": 8638,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/5.muos/preview-dark.png": {
+      "sha256": "6fd32375af08c8f8981336c0e6a2d517ae5b0efc2a3f8ac8bc862f8caab5028f",
+      "size": 133178,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/5.muos/preview-light.png": {
+      "sha256": "34646f8afc67448696d9f990b177232ad0a590f91e0fd6c3eed2011583a9871d",
+      "size": 135219,
+      "ownership": "kit_owned"
+    },
     ".speedy/docs/themes/README.md": {
-      "sha256": "89b59c40d38fd4f57d140a22ef5050b4a0df290fc8c6b2dd7be3024745586b39",
-      "size": 9899,
+      "sha256": "93e3f42836eed299f3f5c38bb3754f50323b31869d92017224a104bfc1a9ce0d",
+      "size": 10547,
       "ownership": "kit_owned"
     },
     ".speedy/flows/.gitkeep": {
@@ -301,8 +321,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/flows/flow.md": {
-      "sha256": "8d3c3392a37b2c24531458c496501488c22fe391fce1e5c4c90838187af08e20",
-      "size": 5114,
+      "sha256": "47b46eb71424c4171f6b8c90b94d1fcccc1c8d337edb393d374735f7c6c23058",
+      "size": 5145,
       "ownership": "kit_owned"
     },
     ".speedy/flows/setup-flow.md": {
