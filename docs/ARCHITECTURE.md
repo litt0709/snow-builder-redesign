@@ -19,7 +19,7 @@ flowchart TD
         Lifecycle --> Storage["storage.py (Atomic JSON, Session Lock, CAS, Semantic Hash)"]
         Lifecycle --> Context["context.py + scan.py + repomap.py (Retrieval & Context Packet)"]
         Lifecycle --> Verify["verification.py (Impact Runner & Anti-Test-Laundering)"]
-        Lifecycle --> Audit["audit.py + Viewers (4-Layer Honest Telemetry)"]
+        Lifecycle --> Audit["audit.py + Viewers (docs_viewer, audit_viewer, specs_viewer + specs_renderer)"]
         CLI --> Installer["installer_core.py (Manifest, Remote Update, .gitignore, Rollback)"]
     end
 
@@ -53,8 +53,9 @@ Policy engine (`policy.py` & `config/policy.default.json`) phân bổ model theo
 ## 4. Hệ Thống Slash Commands Thống Nhất (`.agents/skills/` — Không Duplicate)
 
 - Toàn bộ slash commands được khai báo duy nhất một nơi tại `.agents/skills/<name>/SKILL.md` (frontmatter YAML single-line chuẩn Antigravity), **không** tạo song song legacy `.agents/workflows/` để tránh hiện trùng lặp lệnh trong menu `/`.
-- **Speedy DevKit (11 lệnh ngắn gọn)**: `/flow`, `/specs`, `/analyst`, `/docs`, `/docs-view`, `/audit-view`, `/refresh-rule`, `/refresh-style`, `/cleanup`, `/repomap`, `/update-speedy`.
+- **Speedy DevKit (12 lệnh ngắn gọn)**: `/flow`, `/specs`, `/specs-view`, `/analyst`, `/docs`, `/docs-view`, `/audit-view`, `/refresh-rule`, `/refresh-style`, `/cleanup`, `/repomap`, `/update-speedy`.
 - **SNOW Builder (10 lệnh quản trị)**: `/builder-flow`, `/builder-analyst`, `/builder-architect`, `/builder-implementer`, `/builder-reviewer`, `/builder-qa`, `/builder-autotest`, `/builder-docs-manager`, `/builder-writer`, `/builder-release`.
+- Xem chi tiết kiến trúc động cơ trực quan hóa đặc tả `/specs-view` v2 tại [SPECS_VIEW_ENGINE.md](SPECS_VIEW_ENGINE.md).
 
 ---
 

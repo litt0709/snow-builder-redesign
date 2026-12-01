@@ -28,7 +28,7 @@ flowchart LR
     end
 
     subgraph Product["Speedy DevKit (src/ — Xuất độc lập)"]
-        PA["AGENTS.md + .agents/ (Rules & 11 Short Skills)"]
+        PA["AGENTS.md + .agents/ (Rules & 12 Short Skills)"]
         PE[".speedy/ (roles, flows, commands, rules, themes, scripts)"]
         PW["ai-workspace/ (docs, specs, sessions, state, audit)"]
     end
@@ -38,5 +38,5 @@ flowchart LR
 ```
 
 - **Ranh giới một chiều**: Builder được phép gọi kiểm thử và đóng gói `src/`, nhưng **không một file code nào trong `src/`** được phép import hay trỏ đường dẫn ngược về Builder (URL nguồn Git được lưu runtime tại `.speedy/config/source.local.json` của dự án đích, nằm ngoài `manifest.json`).
-- **Balanced Smart HITL & Single-Source Skills**: Mặc định chạy `balanced` với lệnh gộp `state complete` (chỉ dừng hỏi người dùng khi có `Open questions`, `high_risk`, `REQUEST_CHANGES`, xung đột hoặc release); toàn bộ 11 lệnh Speedy (`/flow`, `/specs`, `/analyst`, `/docs`, `/update-speedy`...) khai báo duy nhất tại `.agents/skills/` và tích hợp sẵn 9 bộ Web Themes (`1.default`, `2.editorial`, `3.midnight`, `4.apple`, `5.muos`, `6.liquid`, `7.monexa`, `8.talmo`, `9.zephra`).
-- Xem chi tiết thiết kế kỹ thuật tại [ARCHITECTURE.md](ARCHITECTURE.md), hướng dẫn cài đặt & cấu hình tại [ANTIGRAVITY_GUIDE.md](ANTIGRAVITY_GUIDE.md) và bản đồ thành phần sản phẩm tại [product/README.md](product/README.md).
+- **Balanced Smart HITL & Single-Source Skills**: Mặc định chạy `balanced` với lệnh gộp `state complete` (chỉ dừng hỏi người dùng khi có `Open questions`, `high_risk`, `REQUEST_CHANGES`, xung đột hoặc release); toàn bộ **12 lệnh Speedy** (`/flow`, `/specs`, `/specs-view`, `/analyst`, `/docs`, `/update-speedy`...) khai báo duy nhất tại `.agents/skills/` và tích hợp sẵn **9 bộ Web Themes** (`1.default`, `2.editorial`, `3.midnight`, `4.apple`, `5.muos`, `6.liquid`, `7.monexa`, `8.talmo`, `9.zephra`).
+- Xem chi tiết thiết kế kỹ thuật tại [ARCHITECTURE.md](ARCHITECTURE.md), động cơ trực quan hóa đặc tả tại [SPECS_VIEW_ENGINE.md](SPECS_VIEW_ENGINE.md), hướng dẫn cài đặt & cấu hình tại [ANTIGRAVITY_GUIDE.md](ANTIGRAVITY_GUIDE.md) và bản đồ thành phần sản phẩm tại [product/README.md](product/README.md).
