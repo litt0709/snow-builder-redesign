@@ -23,7 +23,7 @@ def _cli(ws: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
-        timeout=20,
+        timeout=45,
     )
 
 
@@ -201,8 +201,10 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
             sb_tmp = ws / "ai-workspace" / "tmp" / "sb.json"
             sb_tmp.write_text(json.dumps(sb_init, ensure_ascii=False), encoding="utf-8")
 
-            r1 = json.loads(_cli(ws, "specs-view", "render", "--storyboard-json", "@ai-workspace/tmp/sb.json", "--no-open").stdout)
+            r1 = json.loads(_cli(ws, "specs-view", "render", "--storyboard-json", "@ai-workspace/tmp/sb.json", "--renderer", "svg", "--no-open").stdout)
             self.assertEqual(r1["status"], "created")
+            self.assertEqual(r1["theme_id"], "1.default")
+            self.assertEqual(r1["renderer_used"], "svg")
             self.assertEqual(set(r1["generated_screens"]), {"menu-home", "chon-cach-nhan", "thanh-toan-qr"})
             self.assertEqual(r1["reused_screens"], [])
 
@@ -217,6 +219,8 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
             self.assertIn("Tablet (iPad)", html_txt)
             self.assertIn("PC (Desktop)", html_txt)
             self.assertIn("Chạy luồng", html_txt)
+            self.assertIn("flow-connector", html_txt)
+            self.assertIn("Theme: 1.default", html_txt)
             self.assertNotIn("<script>alert(1)</script>", html_txt)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_txt)
 
@@ -253,7 +257,7 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
             patch_tmp.write_text(json.dumps(patch, ensure_ascii=False), encoding="utf-8")
 
             r2 = json.loads(
-                _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json", "--no-open").stdout
+                _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json", "--renderer", "svg", "--no-open").stdout
             )
             self.assertEqual(r2["status"], "updated")
             # Màn `chon-cach-nhan` đổi thứ tự từ #2 -> #1 nhưng KHÔNG đổi nội dung -> BẮT BUỘC tái sử dụng cache, không ghi lại file SVG!
@@ -271,6 +275,7 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
             # 4. Kiểm tra specs-view status + chặn path traversal trong custom_images
             st_out = json.loads(_cli(ws, "specs-view", "status").stdout)
             self.assertTrue(st_out["has_existing_storyboard"])
+            self.assertEqual(st_out["resolved_theme"], "1.default")
             self.assertEqual(len(st_out["flows"][0]["screens"]), 3)
 
             evil_patch = {
@@ -284,8 +289,170 @@ class TestStep6UserCommandsAndViewers(unittest.TestCase):
                 ]
             }
             patch_tmp.write_text(json.dumps(evil_patch), encoding="utf-8")
-            evil_res = _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json")
+            evil_res = _cli(ws, "specs-view", "apply-patch", "--slug", "01-v1-lung-coffee", "--patch-json", "@ai-workspace/tmp/patch.json", "--renderer", "svg")
             self.assertNotEqual(evil_res.returncode, 0)
+
+    def test_specs_view_v2_theme_grounding_blueprint_arrows_and_auto_renderer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "app"
+            shutil.copytree(SRC_ROOT, ws)
+
+            # Tạo workspace đã có sẵn Web app (React/Vite) + chọn theme 3.midnight trong setup.json
+            (ws / "package.json").write_text(
+                json.dumps({"name": "demo-web", "dependencies": {"react": "^18.0.0", "vite": "^5.0.0"}}),
+                encoding="utf-8",
+            )
+            (ws / "ai-workspace" / "state").mkdir(parents=True, exist_ok=True)
+            (ws / "ai-workspace" / "state" / "setup.json").write_text(
+                json.dumps({"selected_theme": "3.midnight"}),
+                encoding="utf-8",
+            )
+            specs_dir = ws / "ai-workspace" / "specs"
+            specs_dir.mkdir(parents=True, exist_ok=True)
+            (specs_dir / "INDEX.md").write_text("- Active Spec: `01-v2-dashboard.md`\n", encoding="utf-8")
+            (specs_dir / "01-v2-dashboard.md").write_text(
+                "# Analytics Dashboard v2\n\n- Version: `v2.0`\n- Màn hình dashboard 2 cột, card KPI và Hero 3D visual.\n",
+                encoding="utf-8",
+            )
+
+            # 1. Status phải nhận diện được Web sẵn có (`existing_web_detected == True`) và Theme `3.midnight` từ setup.json
+            st = json.loads(_cli(ws, "specs-view", "status").stdout)
+            self.assertTrue(st["existing_web_detected"])
+            self.assertEqual(st["recommended_grounding"], "hitl_chrome_grounding")
+            self.assertEqual(st["resolved_theme"], "3.midnight")
+            self.assertEqual(st["theme_source"], "setup.json")
+
+            # 2. Render với --renderer auto (Chrome PNG nếu máy có Chrome, ngược lại fallback SVG),
+            #    kèm Compositional Layout AST, Technical Blueprint asset_slot, Chrome Grounding & transition_to_next arrow
+            grounding_file = ws / "ai-workspace" / "tmp" / "live-grounding.json"
+            grounding_file.parent.mkdir(parents=True, exist_ok=True)
+            grounding_file.write_text(
+                json.dumps({"tokens": {"color_primary": "#38bdf8", "bg_canvas": "#09090b"}}),
+                encoding="utf-8",
+            )
+            sb_v2 = {
+                "slug": "01-v2-dashboard",
+                "title": "Analytics Studio",
+                "flows": [
+                    {
+                        "id": "overview",
+                        "order": 1,
+                        "title": "1. Tổng quan & Phân tích",
+                        "screens": [
+                            {
+                                "id": "dash-home",
+                                "order": 1,
+                                "title": "Bảng điều khiển",
+                                "transition_to_next": "Bấm xem chi tiết 3D",
+                                "nav": {"title": "Overview"},
+                                "layout": {
+                                    "type": "col",
+                                    "children": [
+                                        {
+                                            "type": "grid",
+                                            "cols": 2,
+                                            "children": [
+                                                {"type": "kpi", "label": "MRR", "value": "$48,200", "delta": "+14%"},
+                                                {"type": "kpi", "label": "Active Users", "value": "12,480", "delta": "+8%"},
+                                            ],
+                                        },
+                                        {
+                                            "type": "asset_slot",
+                                            "category": "3D",
+                                            "predicted_object": "Isometric Server Cluster Topology",
+                                            "aspect_ratio": "16:9",
+                                        },
+                                    ],
+                                },
+                                "asset_slots": [
+                                    {
+                                        "category": "3D",
+                                        "predicted_object": "Isometric Server Cluster Topology",
+                                        "aspect_ratio": "16:9",
+                                    }
+                                ],
+                            },
+                            {
+                                "id": "dash-detail",
+                                "order": 2,
+                                "title": "Chi tiết cụm máy chủ",
+                                "nav": {"title": "Cluster Detail", "back": True},
+                                "items": [{"title": "Node EU-West-1", "subtitle": "Latency 12ms", "badge": "OK", "active": True}],
+                            },
+                        ],
+                    }
+                ],
+            }
+            sb_file = ws / "ai-workspace" / "tmp" / "sb_v2.json"
+            sb_file.write_text(json.dumps(sb_v2, ensure_ascii=False), encoding="utf-8")
+
+            r1 = json.loads(
+                _cli(
+                    ws,
+                    "specs-view",
+                    "render",
+                    "--storyboard-json",
+                    "@ai-workspace/tmp/sb_v2.json",
+                    "--grounding-json",
+                    "@ai-workspace/tmp/live-grounding.json",
+                    "--renderer",
+                    "auto",
+                    "--no-open",
+                ).stdout
+            )
+            self.assertEqual(r1["status"], "created")
+            self.assertEqual(r1["theme_id"], "3.midnight")
+            self.assertIn(r1["renderer_used"], ("chrome", "svg"))
+
+            out_dir = ws / "ai-workspace" / "reports" / "specs-view" / "01-v2-dashboard"
+            manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["theme_id"], "3.midnight")
+            expected_ext = ".png" if r1["renderer_used"] == "chrome" else ".svg"
+            for vp in ("app", "tablet", "pc"):
+                rel_p = manifest["screens"]["dash-home"]["assets"][vp]
+                self.assertTrue(rel_p.endswith(expected_ext), f"Expected {expected_ext}, got {rel_p}")
+                self.assertTrue((out_dir / rel_p).is_file())
+
+            html_txt = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("flow-connector", html_txt)
+            self.assertIn("Bấm xem chi tiết 3D", html_txt)
+            self.assertIn("Theme: 3.midnight", html_txt)
+
+            # 3. Đổi nhãn mũi tên `transition_to_next` KHÔNG làm đổi content_hash -> 0 ảnh bị render lại!
+            dash_asset = out_dir / manifest["screens"]["dash-home"]["assets"]["pc"]
+            mtime_before = dash_asset.stat().st_mtime_ns
+            edge_patch = {
+                "upsert_screens": [
+                    {
+                        "id": "dash-home",
+                        "flow_id": "overview",
+                        "transition_to_next": "Click mở Cluster Detail",
+                    }
+                ]
+            }
+            patch_file = ws / "ai-workspace" / "tmp" / "edge_patch.json"
+            patch_file.write_text(json.dumps(edge_patch, ensure_ascii=False), encoding="utf-8")
+            r2 = json.loads(
+                _cli(
+                    ws,
+                    "specs-view",
+                    "apply-patch",
+                    "--slug",
+                    "01-v2-dashboard",
+                    "--patch-json",
+                    "@ai-workspace/tmp/edge_patch.json",
+                    "--grounding-json",
+                    "@ai-workspace/tmp/live-grounding.json",
+                    "--renderer",
+                    "auto",
+                    "--no-open",
+                ).stdout
+            )
+            self.assertEqual(set(r2["reused_screens"]), {"dash-home", "dash-detail"})
+            self.assertEqual(r2["generated_screens"], [])
+            self.assertEqual(dash_asset.stat().st_mtime_ns, mtime_before)
+            html_after = (out_dir / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Click mở Cluster Detail", html_after)
 
 
 if __name__ == "__main__":

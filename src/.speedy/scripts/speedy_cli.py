@@ -497,7 +497,14 @@ def _handle_specs_view(layout, args: argparse.Namespace) -> int:
 
     action = args.specs_view_action or "status"
     if action == "status":
-        return _emit_ok(get_specs_view_status(layout, spec_path=getattr(args, "spec", None), slug=getattr(args, "slug", None)))
+        return _emit_ok(
+            get_specs_view_status(
+                layout,
+                spec_path=getattr(args, "spec", None),
+                slug=getattr(args, "slug", None),
+                theme=getattr(args, "theme", None),
+            )
+        )
     if action == "no-ui":
         res = record_no_ui_specs_view(
             layout,
@@ -507,14 +514,35 @@ def _handle_specs_view(layout, args: argparse.Namespace) -> int:
         )
     elif action == "render":
         payload = _read_json_arg(layout, args.storyboard_json, "--storyboard-json")
-        res = render_storyboard(layout, payload, spec_path=getattr(args, "spec", None), open_browser=bool(args.open))
+        grounding = (
+            _read_json_arg(layout, args.grounding_json, "--grounding-json")
+            if getattr(args, "grounding_json", None)
+            else None
+        )
+        res = render_storyboard(
+            layout,
+            payload,
+            spec_path=getattr(args, "spec", None),
+            theme=getattr(args, "theme", None),
+            renderer=getattr(args, "renderer", "auto"),
+            grounding_payload=grounding,
+            open_browser=bool(args.open),
+        )
     elif action == "apply-patch":
         payload = _read_json_arg(layout, args.patch_json, "--patch-json")
+        grounding = (
+            _read_json_arg(layout, args.grounding_json, "--grounding-json")
+            if getattr(args, "grounding_json", None)
+            else None
+        )
         res = apply_storyboard_patch(
             layout,
             slug=args.slug,
             patch_payload=payload,
             spec_path=getattr(args, "spec", None),
+            theme=getattr(args, "theme", None),
+            renderer=getattr(args, "renderer", "auto"),
+            grounding_payload=grounding,
             open_browser=bool(args.open),
         )
     else:
@@ -525,6 +553,8 @@ def _handle_specs_view(layout, args: argparse.Namespace) -> int:
             "status": res.status,
             "message": res.message,
             "slug": res.slug,
+            "theme_id": res.theme_id,
+            "renderer_used": res.renderer_used,
             "html_path": res.html_path.relative_to(layout.root).as_posix() if res.html_path else None,
             "root_html_path": res.root_html_path.relative_to(layout.root).as_posix() if res.root_html_path else None,
             "uri": res.html_path.as_uri() if res.html_path else None,
@@ -865,22 +895,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sv = sub.add_parser("specs-view", help="Trực quan hóa đặc tả thiết kế thành Storyboard (App iOS / Tablet / PC) kèm cache tăng dần")
     sv_sub = p_sv.add_subparsers(dest="specs_view_action")
-    sv_st = sv_sub.add_parser("status", help="Kiểm tra Active Spec và danh sách màn hình hiện có trong cache")
+    sv_st = sv_sub.add_parser("status", help="Kiểm tra Active Spec, Theme SSOT, phát hiện Web sẵn có và cache màn hình")
     sv_st.add_argument("--spec", help="Đường dẫn file spec (mặc định tự đọc Active Spec trong specs/INDEX.md)")
     sv_st.add_argument("--slug", help="Slug thư mục đầu ra trong reports/specs-view/")
+    sv_st.add_argument("--theme", help="Chỉ định Theme ID (mặc định tự phân giải -> fallback 1.default)")
     sv_noui = sv_sub.add_parser("no-ui", help="Ghi nhận bản cập nhật spec chỉ đổi logic/hiệu năng, không đổi UI")
     sv_noui.add_argument("--spec")
     sv_noui.add_argument("--slug")
     sv_noui.add_argument("--reason", default="Chỉ cập nhật logic/hiệu năng, không thay đổi giao diện.")
-    sv_ren = sv_sub.add_parser("render", help="Render Storyboard (chỉ sinh lại ảnh các màn đổi hash)")
+    sv_ren = sv_sub.add_parser("render", help="Render Storyboard (Theme-Compiled Chrome PNG hoặc Theme SVG, chỉ sinh lại màn đổi hash)")
     sv_ren.add_argument("--storyboard-json", required=True, help="JSON storyboard hoặc @path/to/storyboard.json")
     sv_ren.add_argument("--spec")
+    sv_ren.add_argument("--theme", help="Chỉ định Theme ID (mặc định tự phân giải -> fallback 1.default)")
+    sv_ren.add_argument("--renderer", choices=["auto", "chrome", "svg"], default="auto", help="Engine render ảnh (mặc định: auto = Chrome PNG -> fallback SVG)")
+    sv_ren.add_argument("--grounding-json", help="JSON Design DNA trích xuất từ Chrome Grounding hoặc @path/to/live-grounding.json")
     sv_ren.add_argument("--open", action="store_true")
     sv_ren.add_argument("--no-open", action="store_true")
     sv_pat = sv_sub.add_parser("apply-patch", help="Áp dụng bản vá Delta JSON tiết kiệm token (chỉ sửa màn đổi & thứ tự)")
     sv_pat.add_argument("--slug", required=True)
     sv_pat.add_argument("--patch-json", required=True, help="JSON patch hoặc @path/to/patch.json")
     sv_pat.add_argument("--spec")
+    sv_pat.add_argument("--theme", help="Chỉ định Theme ID (mặc định giữ theme hiện có -> fallback 1.default)")
+    sv_pat.add_argument("--renderer", choices=["auto", "chrome", "svg"], default="auto", help="Engine render ảnh")
+    sv_pat.add_argument("--grounding-json", help="JSON Design DNA từ Chrome Grounding hoặc @path/to/live-grounding.json")
     sv_pat.add_argument("--open", action="store_true")
     sv_pat.add_argument("--no-open", action="store_true")
 

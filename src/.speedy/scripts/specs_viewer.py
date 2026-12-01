@@ -26,6 +26,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from contracts import ErrorCode, SpeedyError, WorkspaceLayout, resolve_within_scope, sanitize_slug
+from specs_renderer import (
+    DEFAULT_THEME_ID,
+    compile_screen_html,
+    detect_existing_web_app,
+    find_chrome_binary,
+    render_html_to_png,
+    resolve_theme_context,
+)
 from storage import atomic_write_bytes, atomic_write_json, file_sha256, read_json_safe, utc_now_iso
 
 NO_UI_MESSAGE = "Không có cập nhật giao diện specs lần này"
@@ -57,6 +65,8 @@ class SpecsViewResult:
     removed_screens: List[str]
     flows_count: int
     screens_count: int
+    theme_id: str = DEFAULT_THEME_ID
+    renderer_used: str = "svg"
 
 
 _XML_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
@@ -146,10 +156,18 @@ def discover_target_spec(layout: WorkspaceLayout, spec_path: Optional[str] = Non
     }
 
 
-def compute_screen_content_hash(screen: Dict[str, Any], accent_color: str = "#ea580c") -> str:
+def compute_screen_content_hash(
+    screen: Dict[str, Any],
+    accent_color: str = "#ea580c",
+    *,
+    theme_hash: str = "",
+    grounding_hash: str = "",
+    renderer_mode: str = "svg",
+) -> str:
     """
-    Tính SHA-256 chỉ trên nội dung hiển thị của màn hình (KHÔNG tính `order` hay `flow_id`):
-    - Nếu màn hình chỉ đổi thứ tự (vd từ màn 2 sang màn 3), hash giữ nguyên 100% -> không phải sinh lại ảnh!
+    Tính SHA-256 chỉ trên nội dung hiển thị của màn hình (KHÔNG tính `order`, `flow_id`,
+    `transition_to_next`, `trigger`):
+    - Nếu màn hình chỉ đổi thứ tự hoặc sửa nhãn mũi tên chuyển bước, hash giữ nguyên 100% -> không phải sinh lại ảnh!
     """
     visual_keys = (
         "title",
@@ -164,6 +182,8 @@ def compute_screen_content_hash(screen: Dict[str, Any], accent_color: str = "#ea
         "kpis",
         "qr_box",
         "status_hero",
+        "asset_slots",
+        "layout",
         "sheet",
         "modal",
         "cta",
@@ -176,7 +196,11 @@ def compute_screen_content_hash(screen: Dict[str, Any], accent_color: str = "#ea
         if screen.get("caption"):
             canonical["_fallback_overlay_caption"] = screen.get("caption")
     canonical["_accent"] = accent_color
-    canonical["_renderer"] = "speedy-storyboard-svg-v1"
+    canonical["_renderer"] = f"speedy-storyboard-v2-{renderer_mode}"
+    if theme_hash:
+        canonical["_theme_hash"] = theme_hash
+    if grounding_hash and grounding_hash != "none":
+        canonical["_grounding_hash"] = grounding_hash
     encoded = json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()[:16]
 
@@ -186,8 +210,9 @@ def get_specs_view_status(
     *,
     spec_path: Optional[str] = None,
     slug: Optional[str] = None,
+    theme: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Xuất bản tóm tắt siêu gọn hiện trạng Storyboard để LLM chỉ gửi bản vá delta (tiết kiệm 70-90% token)."""
+    """Xuất bản tóm tắt siêu gọn hiện trạng Storyboard + Theme SSOT + Web Detection để LLM chỉ gửi bản vá delta."""
     spec_info = discover_target_spec(layout, spec_path)
     target_slug = sanitize_slug(slug or spec_info["slug"])
     out_dir = layout.reports_dir / "specs-view" / target_slug
@@ -196,6 +221,14 @@ def get_specs_view_status(
 
     manifest = read_json_safe(manifest_file) if manifest_file.is_file() else {}
     storyboard = read_json_safe(storyboard_file) if storyboard_file.is_file() else {}
+
+    spec_text = spec_info["spec_abs"].read_text(encoding="utf-8", errors="replace")[:8000]
+    theme_ctx = resolve_theme_context(
+        layout,
+        explicit_theme=theme or storyboard.get("theme"),
+        spec_text=spec_text,
+    )
+    web_info = detect_existing_web_app(layout)
 
     compact_flows: List[Dict[str, Any]] = []
     for fl in storyboard.get("flows") or []:
@@ -233,6 +266,13 @@ def get_specs_view_status(
         "spec_changed_since_last_view": prev_spec_hash != spec_info["checksum"],
         "ui_signal_hint": spec_info["ui_signal_hint"],
         "ui_keyword_hits": spec_info["ui_keyword_hits"],
+        "resolved_theme": theme_ctx["theme_id"],
+        "theme_source": theme_ctx["theme_source"],
+        "available_themes": theme_ctx["available_themes"],
+        "existing_web_detected": web_info["existing_web_detected"],
+        "web_signals": web_info["web_signals"],
+        "recommended_grounding": web_info["recommended_grounding"],
+        "chrome_available": bool(find_chrome_binary()),
         "has_existing_storyboard": bool(compact_flows),
         "storyboard_path": storyboard_file.relative_to(layout.root).as_posix() if storyboard_file.is_file() else None,
         "manifest_path": manifest_file.relative_to(layout.root).as_posix() if manifest_file.is_file() else None,
@@ -445,6 +485,28 @@ def _render_content_blocks_svg(
         else:
             cy += 122
 
+    # 5b. Technical Blueprint Asset Slots (vùng hình nghệ thuật / AI Asset / 3D chưa xác định)
+    asset_slots = screen.get("asset_slots")
+    if isinstance(asset_slots, list) and asset_slots and cy + 72 < h_bottom:
+        slot = asset_slots[0] if isinstance(asset_slots[0], dict) else None
+        if slot:
+            sh = 78 if cols == 1 else 86
+            cat = str(slot.get("category") or "AI ASSET").upper()
+            obj_txt = str(slot.get("predicted_object") or slot.get("label") or "Visual Asset Placeholder")
+            ratio_txt = str(slot.get("aspect_ratio") or slot.get("size_hint") or "16:9")
+            parts.append(
+                f'<rect x="{x0}" y="{cy}" width="{w}" height="{sh}" rx="12" fill="#0d1117" stroke="#334155" stroke-dasharray="5 3"/>'
+                f'<line x1="{x0 + 12}" y1="{cy + 12}" x2="{x0 + 20}" y2="{cy + 12}" stroke="#475569"/>'
+                f'<line x1="{x0 + 16}" y1="{cy + 8}" x2="{x0 + 16}" y2="{cy + 16}" stroke="#475569"/>'
+                f'<line x1="{x0 + w - 20}" y1="{cy + 12}" x2="{x0 + w - 12}" y2="{cy + 12}" stroke="#475569"/>'
+                f'<line x1="{x0 + w - 16}" y1="{cy + 8}" x2="{x0 + w - 16}" y2="{cy + 16}" stroke="#475569"/>'
+                f'<rect x="{x0 + 12}" y="{cy + 20}" width="{min(w - 24, max(56, len(cat) * 6 + 16))}" height="16" rx="8" fill="#1e293b" stroke="#475569"/>'
+                f'<text x="{x0 + 20}" y="{cy + 31}" font-size="8.5" font-weight="700" fill="#93c5fd">{_safe(_trunc(cat, 16))}</text>'
+                f'<text x="{x0 + w - 12}" y="{cy + 31}" text-anchor="end" font-size="8.5" font-weight="700" fill="#94a3b8">{_safe(_trunc(ratio_txt, 14))}</text>'
+                f'<text x="{x0 + w / 2:.1f}" y="{cy + 56}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e2e8f0">{_safe(_trunc(obj_txt, 34 if cols == 1 else 52))}</text>'
+            )
+            cy += sh + 10
+
     # 6. QR Payment Box
     qr = screen.get("qr_box")
     if isinstance(qr, dict) and cy + 165 < h_bottom:
@@ -623,9 +685,31 @@ def _render_sheet_or_modal_overlay_svg(
     return "".join(out)
 
 
-def render_screen_svg(screen: Dict[str, Any], viewport: str, accent: str = "#ea580c") -> str:
+def render_screen_svg(
+    screen: Dict[str, Any],
+    viewport: str,
+    accent: str = "#ea580c",
+    *,
+    theme_tokens: Optional[Dict[str, str]] = None,
+) -> str:
     """Sinh ảnh SVG độc lập, sắc nét chuẩn thiết bị Apple cho từng viewport (`app`, `tablet`, `pc`)."""
     vp = viewport if viewport in VIEWPORTS else "app"
+    tok = theme_tokens or {}
+    bg_canvas = tok.get("bg_canvas") or "#f8fafc"
+    bg_surface = tok.get("bg_surface") or "#ffffff"
+    text_main = tok.get("text_main") or "#0f172a"
+    text_muted = tok.get("text_muted") or "#64748b"
+    border_subtle = tok.get("border_subtle") or "#e2e8f0"
+    if not str(bg_canvas).startswith("#"):
+        bg_canvas = "#f8fafc"
+    if not str(bg_surface).startswith("#"):
+        bg_surface = "#ffffff"
+    if not str(text_main).startswith("#"):
+        text_main = "#0f172a"
+    if not str(text_muted).startswith("#"):
+        text_muted = "#64748b"
+    if not str(border_subtle).startswith("#"):
+        border_subtle = "#e2e8f0"
     nav = screen.get("nav") if isinstance(screen.get("nav"), dict) else {}
     nav_title = nav.get("title") or screen.get("title") or "Màn hình"
     nav_sub = nav.get("subtitle") or ""
@@ -645,23 +729,23 @@ def render_screen_svg(screen: Dict[str, Any], viewport: str, accent: str = "#ea5
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" {font_Attr}>',
             # Khung titan iPhone iOS
             f'<rect x="{fx}" y="{fy}" width="{fw}" height="{fh}" rx="{frx}" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>',
-            f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="{irx}" fill="#f8fafc"/>',
+            f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="{irx}" fill="{_safe(bg_canvas)}"/>',
             # Status bar 9:41 + Dynamic Island
-            f'<text x="{ix + 24}" y="{iy + 23}" font-size="11" font-weight="700" fill="#0f172a">9:41</text>',
+            f'<text x="{ix + 24}" y="{iy + 23}" font-size="11" font-weight="700" fill="{_safe(text_main)}">9:41</text>',
             f'<rect x="{ix + iw / 2 - 42:.1f}" y="{iy + 8}" width="84" height="22" rx="11" fill="#09090b"/>',
-            f'<rect x="{ix + iw - 42}" y="{iy + 14}" width="20" height="10" rx="3" fill="none" stroke="#0f172a" stroke-width="1.2"/>',
-            f'<rect x="{ix + iw - 40}" y="{iy + 16}" width="14" height="6" rx="1.5" fill="#0f172a"/>',
+            f'<rect x="{ix + iw - 42}" y="{iy + 14}" width="20" height="10" rx="3" fill="none" stroke="{_safe(text_main)}" stroke-width="1.2"/>',
+            f'<rect x="{ix + iw - 40}" y="{iy + 16}" width="14" height="6" rx="1.5" fill="{_safe(text_main)}"/>',
             # Nav bar
-            f'<rect x="{ix}" y="{iy + 34}" width="{iw}" height="42" fill="#ffffff"/>',
-            f'<line x1="{ix}" y1="{iy + 76}" x2="{ix + iw}" y2="{iy + 76}" stroke="#e2e8f0"/>',
+            f'<rect x="{ix}" y="{iy + 34}" width="{iw}" height="42" fill="{_safe(bg_surface)}"/>',
+            f'<line x1="{ix}" y1="{iy + 76}" x2="{ix + iw}" y2="{iy + 76}" stroke="{_safe(border_subtle)}"/>',
         ]
         if has_back:
-            out.append(f'<text x="{ix + 14}" y="{iy + 60}" font-size="12" font-weight="600" fill="#0f172a">‹ Quay lại</text>')
-            out.append(f'<text x="{ix + iw / 2:.1f}" y="{iy + 60}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">{_safe(_trunc(nav_title, 20))}</text>')
+            out.append(f'<text x="{ix + 14}" y="{iy + 60}" font-size="12" font-weight="600" fill="{_safe(text_main)}">‹ Quay lại</text>')
+            out.append(f'<text x="{ix + iw / 2:.1f}" y="{iy + 60}" text-anchor="middle" font-size="13" font-weight="800" fill="{_safe(text_main)}">{_safe(_trunc(nav_title, 20))}</text>')
         else:
-            out.append(f'<text x="{ix + 16}" y="{iy + (54 if nav_sub else 60)}" font-size="15" font-weight="800" fill="#0f172a">{_safe(_trunc(nav_title, 24))}</text>')
+            out.append(f'<text x="{ix + 16}" y="{iy + (54 if nav_sub else 60)}" font-size="15" font-weight="800" fill="{_safe(text_main)}">{_safe(_trunc(nav_title, 24))}</text>')
             if nav_sub:
-                out.append(f'<text x="{ix + 16}" y="{iy + 69}" font-size="9.5" fill="#64748b">{_safe(_trunc(nav_sub, 34))}</text>')
+                out.append(f'<text x="{ix + 16}" y="{iy + 69}" font-size="9.5" fill="{_safe(text_muted)}">{_safe(_trunc(nav_sub, 34))}</text>')
         if right_act:
             out.append(f'<text x="{ix + iw - 14}" y="{iy + 60}" text-anchor="end" font-size="10.5" font-weight="700" fill="{_safe(accent)}">{_safe(_trunc(right_act, 12))}</text>')
 
@@ -725,15 +809,15 @@ def render_screen_svg(screen: Dict[str, Any], viewport: str, accent: str = "#ea5
         out = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" {font_Attr}>',
             f'<rect x="{fx}" y="{fy}" width="{fw}" height="{fh}" rx="{frx}" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>',
-            f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="{irx}" fill="#f8fafc"/>',
+            f'<rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="{irx}" fill="{_safe(bg_canvas)}"/>',
             # iPadOS status bar
-            f'<text x="{ix + 16}" y="{iy + 18}" font-size="10" font-weight="700" fill="#0f172a">9:41  iPad</text>',
-            f'<rect x="{ix + iw - 34}" y="{iy + 10}" width="18" height="8" rx="2" fill="#0f172a"/>',
+            f'<text x="{ix + 16}" y="{iy + 18}" font-size="10" font-weight="700" fill="{_safe(text_main)}">9:41  iPad</text>',
+            f'<rect x="{ix + iw - 34}" y="{iy + 10}" width="18" height="8" rx="2" fill="{_safe(text_main)}"/>',
         ]
         if rail_w:
             out.append(
-                f'<rect x="{ix}" y="{iy + 26}" width="{rail_w}" height="{ih - 26}" fill="#ffffff"/>'
-                f'<line x1="{ix + rail_w}" y1="{iy + 26}" x2="{ix + rail_w}" y2="{iy + ih}" stroke="#e2e8f0"/>'
+                f'<rect x="{ix}" y="{iy + 26}" width="{rail_w}" height="{ih - 26}" fill="{_safe(bg_surface)}"/>'
+                f'<line x1="{ix + rail_w}" y1="{iy + 26}" x2="{ix + rail_w}" y2="{iy + ih}" stroke="{_safe(border_subtle)}"/>'
             )
             for ti, tname in enumerate(tabs[:5]):
                 ry = iy + 42 + ti * 34
@@ -776,10 +860,10 @@ def render_screen_svg(screen: Dict[str, Any], viewport: str, accent: str = "#ea5
     slug_url = sanitize_slug(str(nav_title))
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" {font_Attr}>',
-        f'<rect x="{fx}" y="{fy}" width="{fw}" height="{fh}" rx="{frx}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>',
+        f'<rect x="{fx}" y="{fy}" width="{fw}" height="{fh}" rx="{frx}" fill="{_safe(bg_canvas)}" stroke="{_safe(border_subtle)}" stroke-width="1.5"/>',
         # macOS Window Chrome
-        f'<rect x="{fx}" y="{fy}" width="{fw}" height="34" rx="{frx}" fill="#ffffff"/>',
-        f'<line x1="{fx}" y1="{fy + 34}" x2="{fx + fw}" y2="{fy + 34}" stroke="#e2e8f0"/>',
+        f'<rect x="{fx}" y="{fy}" width="{fw}" height="34" rx="{frx}" fill="{_safe(bg_surface)}"/>',
+        f'<line x1="{fx}" y1="{fy + 34}" x2="{fx + fw}" y2="{fy + 34}" stroke="{_safe(border_subtle)}"/>',
         f'<circle cx="{fx + 18}" cy="{fy + 17}" r="5" fill="#ff5f57"/>',
         f'<circle cx="{fx + 34}" cy="{fy + 17}" r="5" fill="#febc2e"/>',
         f'<circle cx="{fx + 50}" cy="{fy + 17}" r="5" fill="#28c840"/>',
@@ -904,10 +988,11 @@ def _normalize_storyboard(raw: Dict[str, Any], default_slug: str, spec_info: Opt
         fl_item["order"] = new_fidx
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "spec_path": str(raw.get("spec_path") or (spec_info or {}).get("spec_rel") or ""),
         "spec_version": str(raw.get("spec_version") or (spec_info or {}).get("version") or "v1.0"),
+        "theme": str(raw.get("theme") or "").strip() or None,
         "title": title,
         "subtitle": subtitle,
         "accent_color": accent,
@@ -918,11 +1003,28 @@ def _normalize_storyboard(raw: Dict[str, Any], default_slug: str, spec_info: Opt
     }
 
 
+def _resolve_transition_label(cur_screen: Dict[str, Any], next_screen: Dict[str, Any]) -> str:
+    """Rút trích nhãn hành động chuyển tiếp giữa màn `S_i -> S_{i+1}` (ưu tiên `transition_to_next` -> `trigger` -> clause đầu của `caption`)."""
+    for raw in (cur_screen.get("transition_to_next"), next_screen.get("trigger")):
+        if isinstance(raw, str) and raw.strip():
+            return raw.strip()
+    cap = str(next_screen.get("caption") or next_screen.get("transition") or "").strip()
+    if cap:
+        for sep in ("->", "→", "=>"):
+            if sep in cap:
+                head = cap.split(sep, 1)[0].strip()
+                if head:
+                    return head
+    return ""
+
+
 def _build_storyboard_html(
     storyboard: Dict[str, Any],
     screen_assets: Dict[str, Dict[str, str]],
     *,
     asset_prefix: str = "",
+    theme_id: str = DEFAULT_THEME_ID,
+    renderer_used: str = "svg",
 ) -> str:
     title = _safe(storyboard.get("title") or "Specs View")
     subtitle = _safe(storyboard.get("subtitle") or "")
@@ -932,6 +1034,7 @@ def _build_storyboard_html(
     default_vp = storyboard.get("default_viewport") if storyboard.get("default_viewport") in VIEWPORTS else "app"
     flows = storyboard.get("flows") or []
     total_screens = sum(len(f.get("screens") or []) for f in flows)
+    renderer_label = "Chrome PNG" if renderer_used == "chrome" else "Theme SVG"
 
     flow_pills: List[str] = []
     flow_sections: List[str] = []
@@ -949,7 +1052,7 @@ def _build_storyboard_html(
         js_screens: List[Dict[str, Any]] = []
         cards_html: List[str] = []
 
-        for sc in screens:
+        for s_idx, sc in enumerate(screens):
             sid = str(sc["id"])
             s_order = int(sc["order"])
             s_title = str(sc.get("title") or "")
@@ -988,6 +1091,26 @@ def _build_storyboard_html(
                 f"</div>"
                 f"</article>"
             )
+
+            if s_idx + 1 < sc_count:
+                next_sc = screens[s_idx + 1]
+                trans_full = _resolve_transition_label(sc, next_sc)
+                trans_short = _trunc(trans_full, 22) if trans_full else ""
+                pill_html = (
+                    f'<span class="flow-trigger-pill">{_safe(trans_short)}</span>'
+                    if trans_short
+                    else ""
+                )
+                arrow_title = trans_full or f"Chuyển sang bước {s_order + 1}: {next_sc.get('title', '')}"
+                cards_html.append(
+                    f'<div class="flow-connector" data-flow-id="{_safe(fid)}" data-from-idx="{s_idx}" data-to-idx="{s_idx + 1}" title="{_safe(arrow_title)}" aria-label="{_safe(arrow_title)}">'
+                    f'<div class="flow-arrow-line">'
+                    f'<span class="flow-arrow-shaft"></span>'
+                    f'<svg class="flow-arrow-head" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2 L10 6 L2 10 Z" fill="currentColor"/></svg>'
+                    f"</div>"
+                    f"{pill_html}"
+                    f"</div>"
+                )
 
         js_flows_data[fid] = js_screens
 
@@ -1075,11 +1198,21 @@ h1 {{ font-size:24px; margin:0; letter-spacing:-.01em; }}
 .lane-nav {{ display:flex; gap:6px; }}
 .scroll-btn {{ width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; font-weight:700; }}
 .scroll-btn:hover {{ border-color:var(--accent); color:var(--accent-ink); }}
-.screen-track {{ display:flex; align-items:flex-start; gap:18px; overflow-x:auto; padding:4px 2px 12px; scroll-behavior:smooth; }}
-.player-card, .screen-card {{ flex:0 0 auto; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px; transition:border-color .15s, transform .15s; }}
-.player-card {{ border-color:var(--accent); background:var(--code-bg); }}
+.screen-track {{ display:flex; align-items:flex-start; gap:12px; overflow-x:auto; padding:4px 2px 12px; scroll-behavior:smooth; }}
+.player-card, .screen-card {{ flex:0 0 auto; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px; transition:border-color .15s, transform .15s, box-shadow .15s; }}
+.player-card {{ border-color:var(--accent); background:var(--code-bg); margin-right:6px; }}
 .screen-card {{ cursor:pointer; }}
 .screen-card:hover {{ border-color:var(--accent); transform:translateY(-2px); }}
+.screen-card.is-active-step {{ border-color:var(--accent); box-shadow:0 0 0 2px rgba(6,199,85,0.18); }}
+.flow-connector {{ flex:0 0 auto; align-self:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-width:54px; max-width:118px; padding:0 2px; color:var(--muted); transition:color .18s, transform .18s; }}
+.flow-arrow-line {{ display:flex; align-items:center; width:100%; justify-content:center; }}
+.flow-arrow-shaft {{ flex:1; min-width:26px; height:2px; background:currentColor; border-radius:2px; opacity:0.65; }}
+.flow-arrow-head {{ flex-shrink:0; margin-left:-2px; }}
+.flow-trigger-pill {{ font-size:10.5px; font-weight:600; line-height:1.25; text-align:center; padding:3px 8px; border-radius:999px; background:var(--surface); border:1px solid var(--line); color:var(--muted); max-width:116px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }}
+.flow-connector.active {{ color:var(--accent); transform:scale(1.04); }}
+.flow-connector.active .flow-arrow-shaft {{ opacity:1; }}
+.flow-connector.active .flow-trigger-pill {{ border-color:var(--accent); color:var(--accent-ink); background:var(--code-bg); }}
+.meta-pill {{ display:inline-block; padding:1px 7px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--fg); font-size:10.5px; font-weight:700; letter-spacing:0; text-transform:none; margin-left:4px; }}
 html[data-viewport="app"] .player-card, html[data-viewport="app"] .screen-card {{ width:236px; }}
 html[data-viewport="tablet"] .player-card, html[data-viewport="tablet"] .screen-card {{ width:376px; }}
 html[data-viewport="pc"] .player-card, html[data-viewport="pc"] .screen-card {{ width:432px; }}
@@ -1114,7 +1247,7 @@ html[data-viewport="pc"] .player-card, html[data-viewport="pc"] .screen-card {{ 
     <div class="brand-row">
       <div class="brand-badge">{_safe((storyboard.get("title") or "S")[:1].upper())}</div>
       <div>
-        <p class="meta">Speedy Specs View · {spec_ver} · {len(flows)} luồng · {total_screens} màn ({spec_path})</p>
+        <p class="meta">Speedy Specs View · {spec_ver} · {len(flows)} luồng · {total_screens} màn ({spec_path}) <span class="meta-pill">Theme: {_safe(theme_id)}</span> <span class="meta-pill">{_safe(renderer_label)}</span></p>
         <h1>{title}</h1>
       </div>
     </div>
@@ -1207,6 +1340,15 @@ function updatePlayerStep(fid, stepIdx) {{
   card.querySelector('.player-step-num').textContent = String(idx + 1);
   card.querySelector('.player-step-title').textContent = `${{sc.order}}. ${{sc.title}}`;
   card.querySelectorAll('.prog-seg').forEach((seg, i) => seg.classList.toggle('on', i <= idx));
+  const lane = document.getElementById('flow-' + fid);
+  if (lane) {{
+    lane.querySelectorAll('.screen-card').forEach(scEl => {{
+      scEl.classList.toggle('is-active-step', Number(scEl.dataset.screenIdx) === idx);
+    }});
+    lane.querySelectorAll('.flow-connector').forEach(conn => {{
+      conn.classList.toggle('active', Number(conn.dataset.toIdx) === idx);
+    }});
+  }}
 }}
 
 document.querySelectorAll('.player-card').forEach(card => {{
@@ -1270,18 +1412,32 @@ document.addEventListener('keydown', e => {{
 """
 
 
+def _unlink_if_exists(path: Path) -> None:
+    if path.is_file():
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+
 def render_storyboard(
     layout: WorkspaceLayout,
     storyboard_payload: Dict[str, Any],
     *,
     spec_path: Optional[str] = None,
+    theme: Optional[str] = None,
+    renderer: str = "auto",
+    grounding_payload: Optional[Dict[str, Any]] = None,
     open_browser: bool = False,
 ) -> SpecsViewResult:
     """
-    Render Storyboard từ JSON có kiểm tra Incremental Hash:
+    Render Storyboard từ JSON có kiểm tra Incremental Hash + Theme SSOT + Chrome/SVG Renderer:
     - Nếu `has_ui_changes == False` -> trả ngay `NO_UI_MESSAGE` và không sinh lại ảnh.
-    - Chỉ tạo lại file SVG trong `assets/` cho các màn hình mới hoặc có `content_hash` thay đổi;
-      tái sử dụng nguyên vẹn file ảnh của các màn không đổi (kể cả khi đổi `order`!).
+    - Tự phân giải Theme (explicit -> setup.json -> spec -> fallback `1.default`).
+    - Nếu `renderer == "auto"` và có Headless Chrome cục bộ -> biên dịch HTML5/CSS3 nạp đúng token của Theme
+      và rasterize ra PNG; tự fallback về Theme-Aware SVG nếu không có Chrome hoặc `--renderer svg`.
+    - Chỉ tạo lại file ảnh trong `assets/` cho các màn hình mới hoặc có `content_hash` thay đổi;
+      tái sử dụng nguyên vẹn file ảnh của các màn không đổi (kể cả khi đổi `order` hoặc sửa `transition_to_next`!).
     """
     spec_info: Optional[Dict[str, Any]] = None
     try:
@@ -1306,6 +1462,25 @@ def render_storyboard(
             reason="Storyboard không có màn hình giao diện nào.",
         )
 
+    spec_text = ""
+    if spec_info and spec_info["spec_abs"].is_file():
+        spec_text = spec_info["spec_abs"].read_text(encoding="utf-8", errors="replace")[:8000]
+
+    theme_ctx = resolve_theme_context(
+        layout,
+        explicit_theme=theme or sb.get("theme"),
+        spec_text=spec_text,
+        grounding=grounding_payload,
+    )
+    sb["theme"] = theme_ctx["theme_id"]
+    if not storyboard_payload.get("accent_color"):
+        sb["accent_color"] = theme_ctx["accent_hex"]
+
+    req_renderer = str(renderer or "auto").lower()
+    chrome_bin = find_chrome_binary() if req_renderer in {"auto", "chrome"} else None
+    effective_renderer = "chrome" if chrome_bin else "svg"
+    actual_renderer_used = effective_renderer
+
     slug = sb["slug"]
     out_dir = layout.reports_dir / "specs-view" / slug
     assets_dir = out_dir / "assets"
@@ -1326,14 +1501,23 @@ def render_storyboard(
     generated_ids: List[str] = []
     reused_ids: List[str] = []
 
+    target_ext = "png" if effective_renderer == "chrome" else "svg"
+
     for fl in sb["flows"]:
         fid = fl["id"]
         for sc in fl["screens"]:
             sid = sc["id"]
-            chash = compute_screen_content_hash(sc, accent)
+            chash = compute_screen_content_hash(
+                sc,
+                accent,
+                theme_hash=theme_ctx["theme_hash"],
+                grounding_hash=theme_ctx["grounding_hash"],
+                renderer_mode=effective_renderer,
+            )
             custom_imgs = sc.get("custom_images") if isinstance(sc.get("custom_images"), dict) else {}
 
             prev_entry = prev_screens.get(sid) if isinstance(prev_screens.get(sid), dict) else {}
+            prev_assets = prev_entry.get("assets") if isinstance(prev_entry.get("assets"), dict) else {}
             expected_assets: Dict[str, str] = {}
             expected_root_assets: Dict[str, str] = {}
             all_exist = True
@@ -1349,30 +1533,43 @@ def render_storyboard(
                         )
                     expected_assets[vp] = Path(os.path.relpath(str(custom_abs), str(out_dir))).as_posix()
                     expected_root_assets[vp] = Path(os.path.relpath(str(custom_abs), str(root_html_file.parent))).as_posix()
-                    stale_vp_svg = assets_dir / f"{sid}-{vp}.svg"
-                    if stale_vp_svg.is_file():
-                        try:
-                            stale_vp_svg.unlink()
-                        except OSError:
-                            pass
+                    _unlink_if_exists(assets_dir / f"{sid}-{vp}.svg")
+                    _unlink_if_exists(assets_dir / f"{sid}-{vp}.png")
                 else:
-                    rel_svg = f"assets/{sid}-{vp}.svg"
-                    expected_assets[vp] = rel_svg
-                    expected_root_assets[vp] = f"{slug}/{rel_svg}"
-                    if not (out_dir / rel_svg).is_file():
+                    rel_asset = prev_assets.get(vp) if prev_entry.get("content_hash") == chash else f"assets/{sid}-{vp}.{target_ext}"
+                    if not isinstance(rel_asset, str) or not rel_asset:
+                        rel_asset = f"assets/{sid}-{vp}.{target_ext}"
+                    expected_assets[vp] = rel_asset
+                    expected_root_assets[vp] = f"{slug}/{rel_asset}"
+                    if not (out_dir / rel_asset).is_file():
                         all_exist = False
 
             if prev_entry.get("content_hash") == chash and all_exist:
                 reused_ids.append(sid)
                 updated_ts = prev_entry.get("updated_at") or utc_now_iso()
             else:
-                need_svg_gen = False
+                need_asset_gen = False
                 for vp in VIEWPORTS:
                     if not custom_imgs.get(vp):
-                        svg_str = render_screen_svg(sc, vp, accent=accent)
-                        atomic_write_bytes(out_dir / f"assets/{sid}-{vp}.svg", svg_str.encode("utf-8"))
-                        need_svg_gen = True
-                if need_svg_gen or prev_entry.get("content_hash") != chash:
+                        rendered_png = False
+                        if effective_renderer == "chrome" and chrome_bin:
+                            html_doc = compile_screen_html(sc, vp, theme_ctx)
+                            png_path = assets_dir / f"{sid}-{vp}.png"
+                            rendered_png = render_html_to_png(chrome_bin, html_doc, png_path, vp)
+                            if rendered_png:
+                                expected_assets[vp] = f"assets/{sid}-{vp}.png"
+                                expected_root_assets[vp] = f"{slug}/assets/{sid}-{vp}.png"
+                                _unlink_if_exists(assets_dir / f"{sid}-{vp}.svg")
+                        if not rendered_png:
+                            svg_str = render_screen_svg(sc, vp, accent=accent, theme_tokens=theme_ctx["tokens"])
+                            atomic_write_bytes(assets_dir / f"{sid}-{vp}.svg", svg_str.encode("utf-8"))
+                            expected_assets[vp] = f"assets/{sid}-{vp}.svg"
+                            expected_root_assets[vp] = f"{slug}/assets/{sid}-{vp}.svg"
+                            _unlink_if_exists(assets_dir / f"{sid}-{vp}.png")
+                            if effective_renderer == "chrome":
+                                actual_renderer_used = "svg"
+                        need_asset_gen = True
+                if need_asset_gen or prev_entry.get("content_hash") != chash:
                     generated_ids.append(sid)
                 updated_ts = utc_now_iso()
 
@@ -1388,24 +1585,23 @@ def render_storyboard(
                 "updated_at": updated_ts,
             }
 
-    # Xóa ảnh SVG cũ của các màn đã bị gỡ khỏi spec
+    # Xóa ảnh cũ (.svg / .png) của các màn đã bị gỡ khỏi spec
     removed_ids = sorted(set(prev_screens.keys()) - set(new_screens_meta.keys()))
     for r_id in removed_ids:
         for vp in VIEWPORTS:
-            stale_svg = assets_dir / f"{r_id}-{vp}.svg"
-            if stale_svg.is_file():
-                try:
-                    stale_svg.unlink()
-                except OSError:
-                    pass
+            _unlink_if_exists(assets_dir / f"{r_id}-{vp}.svg")
+            _unlink_if_exists(assets_dir / f"{r_id}-{vp}.png")
 
     atomic_write_json(storyboard_file, sb)
     new_manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "slug": slug,
         "spec_path": sb["spec_path"],
         "spec_version": sb["spec_version"],
         "spec_checksum": spec_info["checksum"] if spec_info else prev_manifest.get("spec_checksum"),
+        "theme_id": theme_ctx["theme_id"],
+        "theme_source": theme_ctx["theme_source"],
+        "renderer_used": actual_renderer_used,
         "last_status": "rendered",
         "flows_count": len(sb["flows"]),
         "screens_count": len(new_screens_meta),
@@ -1414,8 +1610,20 @@ def render_storyboard(
     }
     atomic_write_json(manifest_file, new_manifest)
 
-    slug_html_bytes = _build_storyboard_html(sb, screen_assets_rel, asset_prefix="").encode("utf-8")
-    root_html_bytes = _build_storyboard_html(sb, root_screen_assets_rel, asset_prefix="").encode("utf-8")
+    slug_html_bytes = _build_storyboard_html(
+        sb,
+        screen_assets_rel,
+        asset_prefix="",
+        theme_id=theme_ctx["theme_id"],
+        renderer_used=actual_renderer_used,
+    ).encode("utf-8")
+    root_html_bytes = _build_storyboard_html(
+        sb,
+        root_screen_assets_rel,
+        asset_prefix="",
+        theme_id=theme_ctx["theme_id"],
+        renderer_used=actual_renderer_used,
+    ).encode("utf-8")
 
     if not html_file.exists():
         atomic_write_bytes(html_file, slug_html_bytes)
@@ -1433,7 +1641,10 @@ def render_storyboard(
 
     return SpecsViewResult(
         status=status,
-        message=f"Đã kết xuất Specs Storyboard ({len(generated_ids)} màn tạo mới/cập nhật, {len(reused_ids)} màn tái sử dụng cache).",
+        message=(
+            f"Đã kết xuất Specs Storyboard ({len(generated_ids)} màn tạo mới/cập nhật, "
+            f"{len(reused_ids)} màn tái sử dụng cache · Theme: {theme_ctx['theme_id']} · Renderer: {actual_renderer_used})."
+        ),
         slug=slug,
         html_path=html_file,
         root_html_path=root_html_file,
@@ -1444,6 +1655,8 @@ def render_storyboard(
         removed_screens=removed_ids,
         flows_count=len(sb["flows"]),
         screens_count=len(new_screens_meta),
+        theme_id=theme_ctx["theme_id"],
+        renderer_used=actual_renderer_used,
     )
 
 
@@ -1453,6 +1666,9 @@ def apply_storyboard_patch(
     slug: str,
     patch_payload: Dict[str, Any],
     spec_path: Optional[str] = None,
+    theme: Optional[str] = None,
+    renderer: str = "auto",
+    grounding_payload: Optional[Dict[str, Any]] = None,
     open_browser: bool = False,
 ) -> SpecsViewResult:
     """
@@ -1478,14 +1694,22 @@ def apply_storyboard_patch(
         if isinstance(patch_payload.get("flows"), list):
             merged_init = dict(patch_payload)
             merged_init["slug"] = target_slug
-            return render_storyboard(layout, merged_init, spec_path=spec_path, open_browser=open_browser)
+            return render_storyboard(
+                layout,
+                merged_init,
+                spec_path=spec_path,
+                theme=theme,
+                renderer=renderer,
+                grounding_payload=grounding_payload,
+                open_browser=open_browser,
+            )
         raise SpeedyError(
             ErrorCode.NOT_FOUND,
             f"Chưa có storyboard.json cho '{target_slug}'. Hãy dùng `specs-view render` cho lần đầu tiên.",
         )
 
     current = read_json_safe(sb_path)
-    for meta_key in ("title", "subtitle", "spec_version", "accent_color", "default_viewport", "spec_path"):
+    for meta_key in ("title", "subtitle", "spec_version", "accent_color", "default_viewport", "spec_path", "theme"):
         if patch_payload.get(meta_key):
             current[meta_key] = patch_payload[meta_key]
 
@@ -1585,4 +1809,12 @@ def apply_storyboard_patch(
 
     current["flows"] = sorted(flows_by_id.values(), key=lambda f: (_safe_int(f.get("order"), 999), f["id"]))
     current["has_ui_changes"] = True
-    return render_storyboard(layout, current, spec_path=spec_path, open_browser=open_browser)
+    return render_storyboard(
+        layout,
+        current,
+        spec_path=spec_path,
+        theme=theme,
+        renderer=renderer,
+        grounding_payload=grounding_payload,
+        open_browser=open_browser,
+    )

@@ -2,6 +2,16 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [2.3.0] — 2026-12-01
+
+### `/specs-view` v2 — Theme-Compiled Predictive UI Engine & Flow Transition Arrows
+- **Theme SSOT Resolution + Mặc Định `1.default`** (`src/.speedy/scripts/specs_renderer.py`): Tự động phân giải theme theo chuỗi ưu tiên tất định (`--theme` → `setup.json:selected_theme` → đề cập trong spec → mặc định `1.default`) và nạp trực tiếp CSS Design Tokens từ `.speedy/docs/themes/<theme>/1.DESIGN_SYSTEM_AND_TOKENS.md`.
+- **Dual-Mode Grounding (Chrome HITL / Greenfield Predictive)**: `specs-view status` tự phát hiện dự án đã có mã nguồn Web/Frontend (`existing_web_detected`) để bật HITL Gate xin phép kết nối Chrome (`browser` subagent) trích xuất `live-grounding.json` trước khi dự đoán màn hình mới; dự án greenfield dự đoán trực tiếp từ Docs + Specs + Theme.
+- **Isomorphic Browser-Compiled Rendering (`--renderer auto`)**: Biên dịch Compositional Layout AST (`layout`) & Declarative Blocks (v1) + CSS Theme Tokens thành HTML5/CSS3 thật và rasterize qua Headless Chrome thành PNG sắc nét (`app`, `tablet`, `pc`); tự động fallback sạch về Theme-Aware SVG khi không có Chrome.
+- **Technical Blueprint Asset Slots (`asset_slots`)**: Hiển thị vùng hình nghệ thuật / 3D / AI Asset chưa xác định bằng khung Blueprint kỹ thuật ghi rõ loại asset, mô tả object dự đoán và tỉ lệ kích thước (`aspect_ratio`) mà không cần gen ảnh thật.
+- **Directed Flow Transition Arrows & Order/Edge-Invariant Hash Cache**: Chèn mũi tên có hướng (`.flow-connector`) kèm nhãn hành động (`transition_to_next` / `trigger`) giữa các màn hình liên tiếp $S_i \to S_{i+1}$, đồng bộ highlight khi chạy `Chạy luồng 1/N`; đổi thứ tự màn hoặc sửa nhãn mũi tên giữ nguyên `content_hash` (0 ảnh render lại).
+- **Đồng Bộ Đầy Đủ**: Cập nhật `specs_viewer.py`, `speedy_cli.py`, `src/.speedy/commands/specs-view.md`, `src/.speedy/roles/specs-view.md`, `src/.agents/skills/specs-view/SKILL.md`, `tests/test_step6_commands_and_viewers.py` và `src/.speedy/manifest.json` (`149` files).
+
 ## [2.2.0] — 2026-12-01
 
 ### Thư Viện 9 Web Themes Độc Lập (Tối Ưu Tiếng Việt) & Tái Thiết Kế `3.midnight`
