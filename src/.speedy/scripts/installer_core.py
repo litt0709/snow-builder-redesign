@@ -88,14 +88,20 @@ def write_local_source_config(
     }
 
 
-def _upsert_ignore_block(file_path: Path, entries: Tuple[str, ...]) -> str:
+def _upsert_ignore_block(
+    file_path: Path,
+    entries: Tuple[str, ...],
+    *,
+    begin_marker: str = SPEEDY_GITIGNORE_BEGIN,
+    end_marker: str = SPEEDY_GITIGNORE_END,
+) -> str:
     """Chèn hoặc cập nhật idempotent khối Speedy ignore vào một file ignore mà không chạm vào dòng khác."""
-    block = "\n".join([SPEEDY_GITIGNORE_BEGIN, *entries, SPEEDY_GITIGNORE_END]) + "\n"
+    block = "\n".join([begin_marker, *entries, end_marker]) + "\n"
     existed = file_path.is_file()
     existing = file_path.read_text(encoding="utf-8", errors="replace") if existed else ""
 
     pattern = re.compile(
-        rf"{re.escape(SPEEDY_GITIGNORE_BEGIN)}.*?{re.escape(SPEEDY_GITIGNORE_END)}\r?\n?",
+        rf"{re.escape(begin_marker)}.*?{re.escape(end_marker)}\r?\n?",
         re.DOTALL,
     )
     if pattern.search(existing):
@@ -112,31 +118,120 @@ def _upsert_ignore_block(file_path: Path, entries: Tuple[str, ...]) -> str:
     return action
 
 
-def ensure_git_local_exclude(target_root: Path) -> Dict[str, Any]:
+def _has_git_marker_in_ancestors(root: Path) -> bool:
+    for cand in (root, *root.parents):
+        if (cand / ".git").exists():
+            return True
+    return False
+
+
+def _resolve_git_exclude_target(root: Path) -> Optional[Tuple[Path, str]]:
     """
-    Tự động vá `.git/info/exclude` với `/.agents/` và `/AGENTS.md` khi dự án đã có `.git/`
-    (phòng trường hợp người dùng cài Speedy trước khi chạy `git init` hoặc clone mới).
+    Tìm đường dẫn `info/exclude` và prefix tương đối trong Git repo:
+    - Fast path (0 subprocess): repo chuẩn có thư mục `<root>/.git/`.
+    - Fallback path: hỗ trợ monorepo subfolder, git worktree và submodule qua `git rev-parse`.
+    """
+    direct_git = root / ".git"
+    if direct_git.is_dir():
+        return (direct_git / "info" / "exclude", "")
+
+    if not _has_git_marker_in_ancestors(root):
+        return None
+
+    try:
+        p_ex = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        if p_ex.returncode != 0 or not p_ex.stdout.strip():
+            return None
+        raw_ex = Path(p_ex.stdout.strip())
+        exclude_path = raw_ex if raw_ex.is_absolute() else (root / raw_ex).resolve()
+
+        p_pre = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-prefix"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        prefix = p_pre.stdout.strip().strip("/") if p_pre.returncode == 0 else ""
+        return (exclude_path, prefix)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _find_tracked_speedy_entries(root: Path) -> List[str]:
+    """Kiểm tra nhanh xem `.agents` hoặc `AGENTS.md` có đang bị Git track sẵn trong index hay không."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "--", ".agents", "AGENTS.md"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        if proc.returncode != 0:
+            return []
+        return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def ensure_git_local_exclude(target_root: Path, *, check_tracked: bool = False) -> Dict[str, Any]:
+    """
+    Tự động vá `info/exclude` với `/.agents/` và `/AGENTS.md` (có hỗ trợ repo chuẩn, monorepo subfolder & git worktree).
+    Phòng trường hợp người dùng cài Speedy trước khi chạy `git init`, làm việc trong worktree hoặc subfolder.
     """
     root = target_root.resolve()
-    git_dir = root / ".git"
-    if not git_dir.is_dir():
+    resolved = _resolve_git_exclude_target(root)
+    if resolved is None:
         return {"action": "skipped_no_git_dir", "path": ".git/info/exclude", "entries": list(SPEEDY_GIT_EXCLUDE_ENTRIES)}
-    exclude_path = git_dir / "info" / "exclude"
-    action = _upsert_ignore_block(exclude_path, SPEEDY_GIT_EXCLUDE_ENTRIES)
-    return {"action": action, "path": ".git/info/exclude", "entries": list(SPEEDY_GIT_EXCLUDE_ENTRIES)}
+
+    exclude_path, prefix = resolved
+    if prefix:
+        entries = (f"/{prefix}/.agents/", f"/{prefix}/AGENTS.md")
+        begin_marker = f"# >>> Speedy DevKit (local: {prefix}) >>>"
+        end_marker = f"# <<< Speedy DevKit (local: {prefix}) <<<"
+    else:
+        entries = SPEEDY_GIT_EXCLUDE_ENTRIES
+        begin_marker = SPEEDY_GITIGNORE_BEGIN
+        end_marker = SPEEDY_GITIGNORE_END
+
+    action = _upsert_ignore_block(exclude_path, entries, begin_marker=begin_marker, end_marker=end_marker)
+    try:
+        display_path = exclude_path.relative_to(root).as_posix()
+    except ValueError:
+        display_path = str(exclude_path)
+
+    result: Dict[str, Any] = {
+        "action": action,
+        "path": display_path,
+        "entries": list(entries),
+        "prefix": prefix,
+    }
+    if check_tracked:
+        tracked = _find_tracked_speedy_entries(root)
+        if tracked:
+            result["tracked_entries_count"] = len(tracked)
+            result["tracked_warning"] = (
+                "Phát hiện .agents/ hoặc AGENTS.md đã bị Git track từ trước nên info/exclude chưa chặn được. "
+                "Chạy `git rm -r --cached .agents AGENTS.md` để gỡ khỏi Git (không xóa file trên máy)."
+            )
+    return result
 
 
 def ensure_speedy_gitignore(target_root: Path) -> Dict[str, Any]:
     """
     Cập nhật ignore 2 lớp an toàn cho cả Git lẫn Antigravity IDE:
     - `.gitignore`: chỉ thêm `/.speedy/` và `/ai-workspace/`.
-    - `.git/info/exclude` (nếu dự án là Git repo): thêm `/.agents/` và `/AGENTS.md` để Git không push nhầm
-      nhưng Antigravity IDE vẫn quét được đầy đủ slash commands & rules.
+    - `.git/info/exclude` (hỗ trợ cả repo chuẩn, monorepo subfolder & worktree): thêm `/.agents/` và `/AGENTS.md`
+      để Git không push nhầm nhưng Antigravity IDE vẫn quét được đầy đủ slash commands & rules.
     """
     root = target_root.resolve()
     gi_path = root / ".gitignore"
     gi_action = _upsert_ignore_block(gi_path, SPEEDY_GITIGNORE_ENTRIES)
-    git_exclude = ensure_git_local_exclude(root)
+    git_exclude = ensure_git_local_exclude(root, check_tracked=True)
 
     return {
         "action": gi_action,

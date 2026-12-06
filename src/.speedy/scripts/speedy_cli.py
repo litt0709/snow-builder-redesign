@@ -50,14 +50,6 @@ def _handle_session(layout, args: argparse.Namespace) -> int:
 
     action = args.session_action
     if action == "new":
-        # Tự động vá `.git/info/exclude` cho dự án ứng dụng (phòng trường hợp cài Speedy trước khi chạy `git init`)
-        if layout.kind == "product":
-            try:
-                from installer_core import ensure_git_local_exclude
-
-                ensure_git_local_exclude(layout.root)
-            except Exception:
-                pass
         res = create_session(
             layout,
             slug=args.slug,
@@ -951,6 +943,31 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _maybe_auto_heal_git_exclude(layout, command: str) -> None:
+    """
+    Tự động vá `info/exclude` (`.agents/` & `AGENTS.md`) trên mọi lệnh Speedy ở dự án product
+    với fast-path gần như 0ms khi repo chuẩn đã được vá sẵn (không gọi khi chạy `update`).
+    """
+    if layout.kind != "product" or command == "update":
+        return
+    try:
+        direct_git = layout.root / ".git"
+        if direct_git.is_dir():
+            exclude_file = direct_git / "info" / "exclude"
+            if exclude_file.is_file() and "# >>> Speedy DevKit (local) >>>" in exclude_file.read_text(
+                encoding="utf-8", errors="replace"
+            ):
+                return
+        elif not any((cand / ".git").exists() for cand in (layout.root, *layout.root.parents)):
+            return
+
+        from installer_core import ensure_git_local_exclude
+
+        ensure_git_local_exclude(layout.root)
+    except Exception:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     global _COMPACT_JSON
     parser = build_parser()
@@ -986,6 +1003,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         layout = resolve_layout(args.workspace, layout_mode=args.layout)
+        _maybe_auto_heal_git_exclude(layout, args.command)
         return dispatch[args.command](layout, args)
     except SpeedyError as err:
         return _emit_err(err)

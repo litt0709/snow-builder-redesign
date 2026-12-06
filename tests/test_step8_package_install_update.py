@@ -387,6 +387,75 @@ class TestStep8PackageInstallUpdateRollback(unittest.TestCase):
             self.assertNotIn(".agents", st)
             self.assertNotIn("AGENTS.md", st)
 
+    def test_git_exclude_monorepo_subfolder_worktree_cli_heal_and_tracked_warning(self) -> None:
+        """Hỗ trợ đầy đủ monorepo subfolder, git worktree, auto-heal trên mọi lệnh CLI và cảnh báo khi file đã bị track."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg_dir = Path(tmp) / "pkg"
+            export_clean_package(SRC_ROOT, pkg_dir)
+
+            # 1. Monorepo subfolder: .git nằm ở repo cha, Speedy cài ở apps/web
+            mono = Path(tmp) / "mono"
+            web_app = mono / "apps" / "web"
+            web_app.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q"], cwd=str(mono), check=True)
+            res_mono = apply_install_or_update(pkg_dir, web_app, dry_run=False)
+            self.assertTrue(res_mono["applied"])
+            ge_mono = res_mono["gitignore"]["git_exclude"]
+            self.assertEqual(ge_mono["prefix"], "apps/web")
+            self.assertEqual(ge_mono["entries"], ["/apps/web/.agents/", "/apps/web/AGENTS.md"])
+            mono_exclude = (mono / ".git" / "info" / "exclude").read_text(encoding="utf-8")
+            self.assertIn("/apps/web/.agents/", mono_exclude)
+            self.assertIn("/apps/web/AGENTS.md", mono_exclude)
+
+            st_mono = subprocess.run(["git", "status", "--porcelain"], cwd=str(mono), capture_output=True, text=True, check=True).stdout
+            self.assertNotIn(".agents", st_mono)
+            self.assertNotIn("AGENTS.md", st_mono)
+
+            # 2. Git worktree (.git là FILE, không phải folder) + cảnh báo khi AGENTS.md đã bị track sẵn
+            repo = Path(tmp) / "main_repo"
+            repo.mkdir(parents=True)
+            subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+            subprocess.run(["git", "config", "user.email", "test@local"], cwd=str(repo), check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=str(repo), check=True)
+            (repo / "README.md").write_text("# Main\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README.md"], cwd=str(repo), check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=str(repo), check=True)
+
+            wt_dir = Path(tmp) / "wt_app"
+            subprocess.run(["git", "worktree", "add", "-q", "-b", "feat-wt", str(wt_dir)], cwd=str(repo), check=True)
+            self.assertTrue((wt_dir / ".git").is_file())
+
+            res_wt = apply_install_or_update(pkg_dir, wt_dir, dry_run=False)
+            self.assertTrue(res_wt["applied"])
+            self.assertNotEqual(res_wt["gitignore"]["git_exclude"]["action"], "skipped_no_git_dir")
+            st_wt = subprocess.run(["git", "status", "--porcelain"], cwd=str(wt_dir), capture_output=True, text=True, check=True).stdout
+            self.assertNotIn(".agents", st_wt)
+            self.assertNotIn("AGENTS.md", st_wt)
+
+            # 3. Nếu AGENTS.md lỡ bị `git add -f` (tracked) -> ensure_speedy_gitignore phải trả `tracked_warning`
+            subprocess.run(["git", "add", "-f", "AGENTS.md"], cwd=str(wt_dir), check=True)
+            res_tracked = apply_install_or_update(pkg_dir, wt_dir, dry_run=False)
+            self.assertIn("tracked_warning", res_tracked["gitignore"]["git_exclude"])
+            self.assertIn("git rm -r --cached", res_tracked["gitignore"]["git_exclude"]["tracked_warning"])
+
+            # 4. Auto-heal trên lệnh CLI bất kỳ (không chỉ `session new`), ví dụ `capabilities` sau khi `git init`
+            app2 = Path(tmp) / "late_git_app"
+            app2.mkdir(parents=True)
+            apply_install_or_update(pkg_dir, app2, dry_run=False)
+            subprocess.run(["git", "init", "-q"], cwd=str(app2), check=True)
+            cli2 = app2 / ".speedy" / "scripts" / "speedy_cli.py"
+            cap = subprocess.run(
+                [sys.executable, "-B", str(cli2), "--workspace", str(app2), "capabilities"],
+                capture_output=True,
+                text=True,
+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+                timeout=20,
+            )
+            self.assertEqual(cap.returncode, 0, cap.stderr)
+            st_app2 = subprocess.run(["git", "status", "--porcelain"], cwd=str(app2), capture_output=True, text=True, check=True).stdout
+            self.assertNotIn(".agents", st_app2)
+            self.assertNotIn("AGENTS.md", st_app2)
+
 
 if __name__ == "__main__":
     unittest.main()

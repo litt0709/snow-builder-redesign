@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "product": "Speedy DevKit",
-  "version": "2.3.0",
-  "generated_at": "2026-12-01T15:43:51Z",
-  "file_count": 149,
+  "version": "2.4.0",
+  "generated_at": "2026-12-06T11:25:37Z",
+  "file_count": 161,
   "files": {
     ".agents/rules/.gitkeep": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -96,7 +96,7 @@
       "ownership": "kit_owned"
     },
     ".speedy/VERSION": {
-      "sha256": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36",
+      "sha256": "2ad7b0c3f0ede58c3165b7a8a5479e890a758d39bfe8683eaef50ce6afad7232",
       "size": 6,
       "ownership": "kit_owned"
     },
@@ -218,6 +218,66 @@
     ".speedy/docs/themes/1.default/preview-light.png": {
       "sha256": "e1859a3e66a899b15795062e36deb023bc491a210ac7d2b911462d98654d8e39",
       "size": 820993,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/10.claude/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "8a8a01f83cdd430fd690dfd2915bd8180ecd2baa32e217b078579124f38feb53",
+      "size": 8862,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/10.claude/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "da05b74f0b3d273332f649c44ccec2242094714d0e4518fd5b6d992bcba22eeb",
+      "size": 6489,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/10.claude/preview-dark.png": {
+      "sha256": "ab8539f42f914ee1da6e6c89fb692adac06e944a25f1a6118b4b3eef46b4213f",
+      "size": 263743,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/10.claude/preview-light.png": {
+      "sha256": "a536d3c8cbd4d47e669d63930e296c475a1c34ff5d55de984f929acd923c4ceb",
+      "size": 270431,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/11.blue/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "8dfc2223bd7bdb7d90e02093071446efd6f7b969d6466c38c76deb5f193c113e",
+      "size": 7328,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/11.blue/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "e94e6f428e461fe3277b78ba55bed336f8a569bb6aadb9df0426e0d2642b1ab5",
+      "size": 6360,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/11.blue/preview-dark.png": {
+      "sha256": "87909eb382f2d9a23d6519cc07d55b6bb48671ec58a3d10883b29db35467c443",
+      "size": 293748,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/11.blue/preview-light.png": {
+      "sha256": "7df434c495bcb7a089fa664938866dccfd4d9a135287e41f66ca1fcf0c448406",
+      "size": 298060,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/12.kharo/1.DESIGN_SYSTEM_AND_TOKENS.md": {
+      "sha256": "c4a20e12849e33ac2d1f650e108a3f7503e011d1d3acf733b2153105c6b8c042",
+      "size": 7449,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/12.kharo/2.LAYOUT_AND_TEMPLATES.md": {
+      "sha256": "c6303d9d1c960671173d630956bb0e7f07b79443f3ecf9c534294d72322970ce",
+      "size": 6757,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/12.kharo/preview-dark.png": {
+      "sha256": "353db3fc9cc23a5ea952ecf3f6da953f51fb29452b2e3f07bc8cec5cd0e27ae7",
+      "size": 153165,
+      "ownership": "kit_owned"
+    },
+    ".speedy/docs/themes/12.kharo/preview-light.png": {
+      "sha256": "ac8fa501a390949637125c03532e424122a836717787e48923a9ffc64e0ebc64",
+      "size": 154107,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/2.editorial/1.DESIGN_SYSTEM_AND_TOKENS.md": {
@@ -381,8 +441,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/README.md": {
-      "sha256": "88c23db31e3bc5a47b8a5040cc27637f6cefd269e7060b34c853bceef4040e39",
-      "size": 12342,
+      "sha256": "b4a04b4ac7e7f0ba6a6525141428ad170d4e2a931009f1520a3c61aeb7f66bf3",
+      "size": 13787,
       "ownership": "kit_owned"
     },
     ".speedy/flows/.gitkeep": {
@@ -401,8 +461,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/flows/flow.md": {
-      "sha256": "41aa93b85fa984affa50e8cd7a854496e1acf6ec8d9da0a844d55b91203b34a3",
-      "size": 5303,
+      "sha256": "dacf4bda1cc431d28f61fd9672751a43298b32df085ad3bceb1905182144cbe5",
+      "size": 5426,
       "ownership": "kit_owned"
     },
     ".speedy/flows/setup-flow.md": {
@@ -591,8 +651,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/installer_core.py": {
-      "sha256": "a8fb38c1f0d3eb96a72bc6be1f364b8abdafec22b1bc4b1ce4a471bc5f5f5403",
-      "size": 37822,
+      "sha256": "5f6d137f2ebf9f567cbd50a08caf2b62b2a10c9a186516ad5e8e1693b2f78e04",
+      "size": 41191,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/lifecycle.py": {
@@ -621,8 +681,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/specs_renderer.py": {
-      "sha256": "79e55b3b223fd2f15a5a1715d3f167f12daeedfe6eea6bd9f175a56660b22c96",
-      "size": 40635,
+      "sha256": "22f3a5b8ca176ea13c5e212373d339af766d28833f219a369758f363706a6aea",
+      "size": 40737,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/specs_viewer.py": {
@@ -631,8 +691,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/scripts/speedy_cli.py": {
-      "sha256": "3bb893e47304d1050e706734b369bea7873c7c5a15eaa1e88c9c50a87c8ea669",
-      "size": 43052,
+      "sha256": "8521e3ea19d72002d1fafd384764c5caeaa567232abb06582bada566994c6131",
+      "size": 43709,
       "ownership": "kit_owned"
     },
     ".speedy/scripts/storage.py": {

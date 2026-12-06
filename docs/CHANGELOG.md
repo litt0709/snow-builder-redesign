@@ -2,6 +2,15 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [2.4.0] — 2026-12-06
+
+### Thư Viện 12 Web Themes (`10.claude`, `11.blue`, `12.kharo`) & Tự Vá `.git/info/exclude` Toàn Diện
+- **Thêm `10.claude/` (Heritage Emerald & Gold · tham khảo `vantien.com`)**: Thủ công mỹ nghệ & Gallery sang trọng Light-First + Warm Espresso Dark (`#faf8f5` / `#f3efe8`, Deep Emerald `#183a2c` + Antique Gold `#b6833a`, `Playfair Display` + italic vàng kim × `Be Vietnam Pro`, Split Hero + 3 Trust Cards + Framed Showcase + 5 Category Tiles + Gallery Product Grid).
+- **Thêm `11.blue/` (Royal Navy Marketplace · tham khảo `bds247.vn`)**: Cổng rao vặt & sàn giao dịch mật độ cao Light-First + Midnight Navy Dark (Header Navy `#0d326d`, Hero gradient `#0a2a60 → #1b4fa8`, CTA Crimson `#e03c31`, Multi-Faceted Search Box, 4 hạng VIP badges & 2-Col Portal Feed + Filter Sidebar).
+- **Thêm `12.kharo/` (Kharo Leaf Green SaaS · tham khảo `kharo.khalamweb.com`)**: Product Landing & Console SaaS Light-First + Deep Forest Dark (nền trắng ánh bạc hà `#f8faf8` / `#edf2ee`, Leaf Green `#2ebc13` / `#18680a`, Forest Ink `#17231f`, Product Console Showcase với Sidebar tối `#0b1623`, Green Callout Box & 3-Col Extension Toggle Cards).
+- **Nâng cấp `ensure_git_local_exclude()` & Auto-Heal trên mọi lệnh CLI**: Hỗ trợ chuẩn cả **repo thường, monorepo subfolder** (ghi đúng prefix `/<subpath>/.agents/` & `/<subpath>/AGENTS.md` với marker tách biệt) và **git worktree/submodule** (`.git` là file); thêm cảnh báo `tracked_warning` nếu `.agents/` hoặc `AGENTS.md` đã bị Git track từ trước; fast-path gần như 0ms ở entry `speedy_cli.py`.
+- **Đồng Bộ Đầy Đủ**: Cập nhật `specs_renderer.py` (`Playfair Display` cho `10.claude`), `themes/README.md`, `flow.md`, `docs/product/README.md`, `docs/OVERVIEW.md`, `tests/test_step1_boundary.py`, `tests/test_step8_package_install_update.py` và `src/.speedy/manifest.json` (`161` files).
+
 ## [2.3.0] — 2026-12-01
 
 ### `/specs-view` v2 — Theme-Compiled Predictive UI Engine & Flow Transition Arrows

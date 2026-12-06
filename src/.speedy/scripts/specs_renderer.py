@@ -214,6 +214,8 @@ def resolve_theme_context(
     }
     if chosen == "2.editorial":
         tokens["font_display"] = '"Lora", Georgia, serif'
+    elif chosen == "10.claude":
+        tokens["font_display"] = '"Playfair Display", Georgia, serif'
     elif chosen == "3.midnight":
         tokens["font_sans"] = '"Geist", "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif'
         tokens["font_display"] = tokens["font_sans"]
