@@ -11,7 +11,7 @@
 | `AGENTS.md` | Kit-owned *(hỏi trước khi ghi đè nếu user đã sửa)* | Entry-point router, bảng Nguyên tắc cốt lõi (User Primacy, Simple Responses, SSOT, Balanced AI-DD, 11 Anti-Patterns), phân tầng Gemini và bảng **12 slash commands** |
 | `.agents/rules/` | Kit-owned | Rule `always_on` siêu gọn (`00-core-invariants.md`) và 2 rule `glob` (`10-session-context.md`, `20-docs-boundary.md`) |
 | `.agents/skills/` | Kit-owned | **12 slash commands ngắn gọn** (`/flow`, `/specs`, `/specs-view`, `/analyst`, `/docs`, `/docs-view`, `/audit-view`, `/refresh-rule`, `/refresh-style`, `/cleanup`, `/repomap`, `/update-speedy`) — nguồn duy nhất, không trùng lặp legacy workflows |
-| `.speedy/VERSION`, `.speedy/manifest.json` | Kit-owned | Phiên bản SemVer (`2.4.0`) và danh mục SHA-256 (`161` files) kiểm soát xung đột cài đặt/cập nhật & dọn file obsolete |
+| `.speedy/VERSION`, `.speedy/manifest.json` | Kit-owned | Phiên bản SemVer (`2.4.1`) và danh mục SHA-256 (`161` files) kiểm soát xung đột cài đặt/cập nhật & dọn file obsolete |
 | `.speedy/roles/` | Kit-owned | SSOT hợp đồng **10 vai trò** (`orchestrator`, `specs`, `specs-view`, `analyst`, `architect`, `implementer`, `reviewer`, `tester`, `docs-manager`, `writer`) |
 | `.speedy/flows/` | Kit-owned | Kịch bản **5 chế độ** (`setup`, `feature`, `fix`, `simple`, `verify`) tối ưu cho `balanced` Smart HITL và `state complete` |
 | `.speedy/commands/` | Kit-owned | Đặc tả chi tiết **12 lệnh người dùng** và 2 template chuẩn (`hitl-template.md`, `audit-lifecycle.md`) |
@@ -40,7 +40,7 @@ Khi chạy `/flow` lần đầu trên dự án Web, Speedy tự quét `.speedy/d
 | `9.zephra/` | **Zephra Atmospheric** | Slate Glass khí quyển chuẩn Zephra (sương mù `--mist`, Sky Blue `#1a6fd4` + Solar Gold `#e9a12a`, Radar/Map Tokens & 4 Tinted Telemetry Tiles) | Light-First + Night Sky Dark |
 | `10.claude/` | **Heritage Emerald & Gold** | Thủ công mỹ nghệ & Gallery cao cấp chuẩn Văn Tiến (nền kem ấm `#faf8f5`, Deep Emerald `#183a2c` + Antique Gold `#b6833a`, `Playfair Display` + `Be Vietnam Pro`, Split Hero + 3 Trust Cards & Gallery Product Grid) | Light-First + Warm Espresso Dark |
 | `11.blue/` | **Royal Navy Marketplace** | Cổng rao vặt & sàn giao dịch chuẩn BDS247 (Header Navy `#0d326d`, Hero gradient Royal Blue, CTA Crimson `#e03c31`, Multi-Faceted Search Box, 4 hạng VIP badges & 2-Col Portal Feed) | Light-First + Midnight Navy Dark |
-| `12.kharo/` | **Kharo Leaf Green SaaS** | Product Landing & Console SaaS chuẩn Kharo (nền trắng ánh bạc hà `#f8faf8`, Leaf Green `#2ebc13` / `#18680a`, Forest Ink `#17231f`, Dark Console Showcase `#0b1623`, Green Callout Box & Extension Toggle Cards) | Light-First + Deep Forest Dark |
+| `12.kharo/` | **Kharo Material Green SaaS** | Product Landing & Console SaaS chuẩn Kharo phối **Material Green & Light Green** (`#4caf50` / `#388e3c` / `#8bc34a` / `#c8e6c9`, Charcoal `#212121`, Dark Console Showcase `#0b1623` & Extension Toggle Cards) | Light-First + Deep Forest Dark |
 
 ---
 

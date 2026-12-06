@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "product": "Speedy DevKit",
-  "version": "2.4.0",
-  "generated_at": "2026-12-06T11:25:37Z",
+  "version": "2.4.1",
+  "generated_at": "2026-12-06T15:01:00Z",
   "file_count": 161,
   "files": {
     ".agents/rules/.gitkeep": {
@@ -96,7 +96,7 @@
       "ownership": "kit_owned"
     },
     ".speedy/VERSION": {
-      "sha256": "2ad7b0c3f0ede58c3165b7a8a5479e890a758d39bfe8683eaef50ce6afad7232",
+      "sha256": "6d850e3ac42d0dd06bfdcce9151c1e6b40f4cf5272778f63eececea27c78f0b6",
       "size": 6,
       "ownership": "kit_owned"
     },
@@ -261,23 +261,23 @@
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/12.kharo/1.DESIGN_SYSTEM_AND_TOKENS.md": {
-      "sha256": "c4a20e12849e33ac2d1f650e108a3f7503e011d1d3acf733b2153105c6b8c042",
-      "size": 7449,
+      "sha256": "cf82ad4a230164286f2664ac7036a14154289336298db0d8e803ab2a2658fb9f",
+      "size": 8283,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/12.kharo/2.LAYOUT_AND_TEMPLATES.md": {
-      "sha256": "c6303d9d1c960671173d630956bb0e7f07b79443f3ecf9c534294d72322970ce",
+      "sha256": "890638076c17ec837f156d60f5cbb935481ea7f56496a61ceee11eee7f72f142",
       "size": 6757,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/12.kharo/preview-dark.png": {
-      "sha256": "353db3fc9cc23a5ea952ecf3f6da953f51fb29452b2e3f07bc8cec5cd0e27ae7",
-      "size": 153165,
+      "sha256": "0901ec28ff223b14d46e0c29c524241ff118f7e84b37147a9ff801ab601ab812",
+      "size": 157923,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/12.kharo/preview-light.png": {
-      "sha256": "ac8fa501a390949637125c03532e424122a836717787e48923a9ffc64e0ebc64",
-      "size": 154107,
+      "sha256": "f9f8ee67353166a6b303e9dbec214dfe07abd1c5d769fffa03039cab027966a2",
+      "size": 152614,
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/2.editorial/1.DESIGN_SYSTEM_AND_TOKENS.md": {
@@ -441,8 +441,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/docs/themes/README.md": {
-      "sha256": "b4a04b4ac7e7f0ba6a6525141428ad170d4e2a931009f1520a3c61aeb7f66bf3",
-      "size": 13787,
+      "sha256": "ff7ebc8cf0d083224b8980ab67ed36d5b98d0fb3c3d2eda265045a2ddbb6f0ee",
+      "size": 13824,
       "ownership": "kit_owned"
     },
     ".speedy/flows/.gitkeep": {

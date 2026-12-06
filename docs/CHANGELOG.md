@@ -2,6 +2,12 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [2.4.1] — 2026-12-06
+
+### Tinh Chỉnh Bảng Màu Theme `12.kharo` (Material Green & Light Green)
+- **Cập nhật bảng màu `12.kharo/`**: Chuyển từ xanh neon `#2ebc13` sang hệ màu **Material Green & Light Green** cân bằng, dịu mắt (`#4CAF50` Primary, `#388E3C` Primary Dark, `#C8E6C9` Primary Light, `#8BC34A` Accent, `#212121` Primary Text, `#757575` Secondary Text, `#BDBDBD` Divider) kèm Dark Mode đồng bộ (`#66BB6A` / `#43A047` / `#9CCC65`).
+- **Làm mới ảnh preview & manifest**: Xuất lại `preview-light.png` & `preview-dark.png` (`1376×768`) và đồng bộ `themes/README.md`, `docs/product/README.md`, `src/.speedy/manifest.json` (`161` files).
+
 ## [2.4.0] — 2026-12-06
 
 ### Thư Viện 12 Web Themes (`10.claude`, `11.blue`, `12.kharo`) & Tự Vá `.git/info/exclude` Toàn Diện
