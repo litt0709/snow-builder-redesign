@@ -11,7 +11,7 @@
 | `AGENTS.md` | Kit-owned *(hỏi trước khi ghi đè nếu user đã sửa)* | Entry-point router, bảng Nguyên tắc cốt lõi (User Primacy, Simple Responses, SSOT, Balanced AI-DD, 11 Anti-Patterns), phân tầng Gemini và bảng **12 slash commands** |
 | `.agents/rules/` | Kit-owned | Rule `always_on` siêu gọn (`00-core-invariants.md`) và 2 rule `glob` (`10-session-context.md`, `20-docs-boundary.md`) |
 | `.agents/skills/` | Kit-owned | **12 slash commands ngắn gọn** (`/flow`, `/specs`, `/specs-view`, `/analyst`, `/docs`, `/docs-view`, `/audit-view`, `/refresh-rule`, `/refresh-style`, `/cleanup`, `/repomap`, `/update-speedy`) — nguồn duy nhất, không trùng lặp legacy workflows |
-| `.speedy/VERSION`, `.speedy/manifest.json` | Kit-owned | Phiên bản SemVer (`2.4.1`) và danh mục SHA-256 (`161` files) kiểm soát xung đột cài đặt/cập nhật & dọn file obsolete |
+| `.speedy/VERSION`, `.speedy/manifest.json` | Kit-owned | Phiên bản SemVer (`2.4.2`) và danh mục SHA-256 (`161` files) kiểm soát xung đột cài đặt/cập nhật & dọn file obsolete |
 | `.speedy/roles/` | Kit-owned | SSOT hợp đồng **10 vai trò** (`orchestrator`, `specs`, `specs-view`, `analyst`, `architect`, `implementer`, `reviewer`, `tester`, `docs-manager`, `writer`) |
 | `.speedy/flows/` | Kit-owned | Kịch bản **5 chế độ** (`setup`, `feature`, `fix`, `simple`, `verify`) tối ưu cho `balanced` Smart HITL và `state complete` |
 | `.speedy/commands/` | Kit-owned | Đặc tả chi tiết **12 lệnh người dùng** và 2 template chuẩn (`hitl-template.md`, `audit-lifecycle.md`) |

@@ -18,6 +18,7 @@
 |---|---|
 | **User Primacy (Tối thượng)** | Mọi chỉ thị từ User là ưu tiên số 1. Khi User còn băn khoăn hoặc yêu cầu còn điểm mở, Agent đóng vai trò cố vấn chuyên môn: phân tích sắc bén, đa chiều và đề xuất giải pháp tối ưu nhất. |
 | **Simple Responses (Tối thượng)** | Phản hồi trực diện, ngắn gọn, khúc chiết bằng **Tiếng Việt** (giữ nguyên thuật ngữ kỹ thuật, CLI, path). Biến vấn đề phức tạp thành dễ hiểu; ưu tiên bảng/sơ đồ, tuyệt đối không viết dài dòng lan man. |
+| **Discretion** | Không tiết lộ về công nghệ xây dựng cũng như tính năng trừ khi được yêu cầu (trên giao diện sản phẩm, tài liệu hay phản hồi). |
 | **Clearly Direction** | Mã nguồn, cấu trúc module, tài liệu và luồng vận hành phải tường minh, đơn giản và dễ hiểu nhất có thể; triệt tiêu sự phức tạp mơ hồ không cần thiết. |
 | **Core Architecture (SOLID, KISS, DRY, YAGNI)** | Thiết kế mô-đun độc lập qua contract/interface rõ ràng, không lặp logic, không xây tính năng thừa. |
 | **Data Consistency & SSOT** | Mọi số liệu, trạng thái hoặc công thức nghiệp vụ xuất hiện ở nhiều màn hình/endpoint (list, table, modal, chart, API) **BẮT BUỘC** dùng chung một hàm nguồn duy nhất trong core; cấm phân mảnh công thức hay hardcode ở từng view gây mâu thuẫn dữ liệu. |

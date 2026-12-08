@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "product": "Speedy DevKit",
-  "version": "2.4.1",
-  "generated_at": "2026-12-06T15:01:00Z",
+  "version": "2.4.2",
+  "generated_at": "2026-12-08T13:53:57Z",
   "file_count": 161,
   "files": {
     ".agents/rules/.gitkeep": {
@@ -11,8 +11,8 @@
       "ownership": "kit_owned"
     },
     ".agents/rules/00-core-invariants.md": {
-      "sha256": "228a5295cb7e9da076153bfcaaebfc5b583de2b10ea58faa03cd4f3651eb0eb5",
-      "size": 1289,
+      "sha256": "8339d3bc13e01243033993b3bbc8761d5dc6c1e804070f9fdcfa24823d00c3a7",
+      "size": 1410,
       "ownership": "kit_owned"
     },
     ".agents/rules/10-session-context.md": {
@@ -96,7 +96,7 @@
       "ownership": "kit_owned"
     },
     ".speedy/VERSION": {
-      "sha256": "6d850e3ac42d0dd06bfdcce9151c1e6b40f4cf5272778f63eececea27c78f0b6",
+      "sha256": "7df73b8e407cc08ce7babfd544ab4ad92a7f62cf73a21468d2bfae85c0508c7c",
       "size": 6,
       "ownership": "kit_owned"
     },
@@ -541,8 +541,8 @@
       "ownership": "kit_owned"
     },
     ".speedy/rules/1.principle.md": {
-      "sha256": "d945003ca5a09b21d66f1918c8cae9ea905005a0b8f4f7a0d4a4ebd1b3871606",
-      "size": 6912,
+      "sha256": "4865ff04dd04465ac1870d5525d1e79641b082916c678044b7ece6f0bd3c697d",
+      "size": 7165,
       "ownership": "kit_owned"
     },
     ".speedy/rules/2.framework.md": {
@@ -706,8 +706,8 @@
       "ownership": "kit_owned"
     },
     "AGENTS.md": {
-      "sha256": "e9ac3915b9685f125c7b60be00c28b6337b95b517f9ce7aadcf70ee6ee20979f",
-      "size": 6618,
+      "sha256": "3f9851c722ec224a0469657d900c598b2e664420c63fe2ef203982b2873140c7",
+      "size": 6805,
       "ownership": "user_customizable"
     },
     "ai-workspace/.env.example": {

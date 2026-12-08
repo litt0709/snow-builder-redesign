@@ -2,6 +2,12 @@
 
 Mọi thay đổi quan trọng của SNOW Builder và gói sản phẩm Speedy DevKit tuân thủ chuẩn Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [2.4.2] — 2026-12-08
+
+### Bổ Sung Nguyên Tắc Bắt Buộc `Discretion`
+- **Thêm nguyên tắc `Discretion`**: Không tiết lộ về công nghệ xây dựng (tech stack, framework, hạ tầng) cũng như tính năng trừ khi được yêu cầu — đồng bộ tại `src/AGENTS.md`, `src/.agents/rules/00-core-invariants.md` (`always_on`) và `src/.speedy/rules/1.principle.md`.
+- **Làm mới manifest**: Cập nhật `src/.speedy/VERSION` (`2.4.2`) và `src/.speedy/manifest.json` (`161` files).
+
 ## [2.4.1] — 2026-12-06
 
 ### Tinh Chỉnh Bảng Màu Theme `12.kharo` (Material Green & Light Green)
